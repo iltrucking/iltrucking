@@ -27,7 +27,7 @@ export default function Home() {
           <nav aria-label="Main navigation">
             <a href="#events">Events</a>
             <a href="#membership">Membership</a>
-            <a className="header-action" href={currentSite}>Current ITA website <span aria-hidden="true">↗</span></a>
+            <a className="header-action" href={currentSite}>Visit iltrucking.org <span aria-hidden="true">↗</span></a>
           </nav>
         </div>
       </header>
