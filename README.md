@@ -19,7 +19,7 @@ Sign in at `/staff` using a verified Neon Auth email in `ITA_STAFF_EMAILS`. The 
 
 - CRM records company and membership details, contacts, internal notes, and linked event registrations.
 - Events supports drafts, publication, and event seat limits. Registration types support attendees, tables or teams, sponsors, and exhibitors. Staff can record reservations, manage a waitlist, check in named attendees, and export a roster.
-- Website content supports edits to copy, links, and captured images on mirrored pages. Save a draft to preview it, publish the revision, or restore a previous publication as a draft.
+- The visual builder supports click-to-edit copy, links, and images on mirrored pages. The shared top banner has its own image upload, copy, call-to-action, draft, and publication history.
 
 Vercel applies the Neon schema during its build. For local development, configure a development database in `.env.local` and run `npm run db:migrate`. Public registration links continue to use GrowthZone during the transition. The QuickBooks integration is exercised with local accounting fixtures.
 

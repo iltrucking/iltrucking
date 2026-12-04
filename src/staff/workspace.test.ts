@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { editableBlocks, readPageEdits, renderSnapshot } from "./snapshot.ts";
+import { bannerFromSnapshot, readBanner } from "./banner.ts";
+import { snapshotHtml } from "./snapshot.ts";
 
 test("migrations preserve events and enforce roster capacity, retry identity, and attendee seats", async () => {
   const db = new PGlite();
@@ -60,6 +62,31 @@ test("migrations preserve events and enforce roster capacity, retry identity, an
   } finally {
     await db.close();
   }
+});
+
+test("the shared announcement updates the existing slots and keeps member utilities and page content", async () => {
+  const [home, membership] = await Promise.all([snapshotHtml("/"), snapshotHtml("/membership")]);
+  const original = bannerFromSnapshot(home);
+  assert.ok(original);
+  assert.deepEqual(bannerFromSnapshot(membership), original);
+  const form = new FormData();
+  for (const [name, value] of Object.entries({
+    ...original, message: "June 11 | Springfield, IL", buttonText: "See details", buttonHref: "/events",
+  })) form.set(name, value);
+  const banner = readBanner(form, (image) => image === original.imageSrc);
+  for (const html of [home, membership]) {
+    const result = renderSnapshot(html, {}, banner);
+    assert.match(result, /June 11 \| Springfield, IL/);
+    assert.match(result, /See details/);
+    assert.match(result, /growthzoneapp\.com\/MIC\/Login/);
+    assert.doesNotMatch(result, /data-ita-banner-field/);
+  }
+  assert.equal(renderSnapshot(home, {}), home);
+  const preview = renderSnapshot(home, {}, banner, true);
+  assert.ok(preview.includes('data-ita-banner-field="message"'));
+  assert.ok(preview.includes('<span data-ita-edit="'));
+  form.set("buttonHref", "javascript:alert(1)");
+  assert.throws(() => readBanner(form, () => true));
 });
 
 test("site edits preserve the original page, retain inline formatting, and reject unsafe link or image changes", () => {

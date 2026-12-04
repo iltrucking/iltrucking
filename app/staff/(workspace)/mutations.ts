@@ -5,7 +5,9 @@ import { requireStaff } from "../../../src/staff/guard";
 import { companyFields, contactFields, saveCompany, saveContact } from "../../../src/staff/crm";
 import { attendeeFields, offerFields, registrationFields, saveAttendee, saveOffer, saveRegistration } from "../../../src/staff/registrations";
 import { editKey, integer, text, uuid } from "../../../src/staff/fields";
-import { readPageEdits, snapshotHtml, snapshotPath } from "../../../src/staff/snapshot";
+import { allowedBannerImage, readPageEdits, snapshotHtml, snapshotPath } from "../../../src/staff/snapshot";
+import { announcementPath, bannerFromSnapshot, readBanner } from "../../../src/staff/banner";
+import { bannerImageAvailable } from "../../../src/staff/banner-media";
 import { restorePageCopy, savePageCopy } from "../../../src/staff/content";
 
 function databaseNotice(error: unknown) {
@@ -88,15 +90,22 @@ export async function saveAttendeeAction(form: FormData) {
 export async function saveContentAction(form: FormData) {
   const user = await requireStaff();
   const id = text(form, "page_id", 16);
-  const path = snapshotPath(id);
-  if (!path) redirect("/staff/content?notice=invalid");
-  const route = "/staff/content?page=" + id;
+  const pagePath = snapshotPath(id);
+  if (!pagePath) redirect("/staff/content?notice=invalid");
+  const isBanner = form.get("scope") === "banner";
+  const path = isBanner ? announcementPath : pagePath;
+  const route = "/staff/content?page=" + id + "&section=" + (isBanner ? "banner" : "page");
   const publish = form.get("intent") === "publish";
   let saved;
   try {
     const revision = integer(form, "revision", 0, 2_147_483_646, true);
     if (form.get("intent") === "restore") {
       saved = await restorePageCopy(path, revision, integer(form, "source_revision", 1, 2_147_483_646, true), user.id);
+    } else if (isBanner) {
+      const original = bannerFromSnapshot(await snapshotHtml(pagePath));
+      const banner = readBanner(form, allowedBannerImage);
+      if (!original || !await bannerImageAvailable(banner.imageSrc)) throw new Error("Invalid announcement image");
+      saved = await savePageCopy(path, revision, JSON.stringify(original) === JSON.stringify(banner) ? {} : banner, user.id, publish);
     } else {
       const edits = readPageEdits(await snapshotHtml(path), form);
       saved = await savePageCopy(path, revision, edits, user.id, publish);

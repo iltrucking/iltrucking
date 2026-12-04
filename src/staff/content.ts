@@ -1,6 +1,7 @@
 import "server-only";
 import { database, databaseConfigured } from "../database";
 import type { PageEdits } from "./snapshot";
+import { announcementPath, storedBanner } from "./banner";
 
 export type ContentPage = {
   draft: PageEdits; published: PageEdits; revision: number; last_published_at: string | null;
@@ -15,13 +16,16 @@ export async function pageContent(path: string) {
   return { page: pages[0] ?? { draft: {}, published: {}, revision: 0, last_published_at: null }, history };
 }
 
-export async function getPageCopy(path: string, draft = false): Promise<PageEdits> {
-  if (!databaseConfigured()) return {};
+export async function getSnapshotCopy(path: string, draft = false) {
+  if (!databaseConfigured()) return { edits: {}, banner: null };
   const sql = database();
   const rows = draft
-    ? await sql.query("select draft as copy from public.ita_content_pages where path=$1", [path])
-    : await sql.query("select published as copy from public.ita_content_pages where path=$1", [path]);
-  return (rows[0]?.copy ?? {}) as PageEdits;
+    ? await sql.query("select path,draft as copy from public.ita_content_pages where path in ($1,$2)", [path, announcementPath])
+    : await sql.query("select path,published as copy from public.ita_content_pages where path in ($1,$2)", [path, announcementPath]);
+  return {
+    edits: (rows.find((row) => row.path === path)?.copy ?? {}) as PageEdits,
+    banner: storedBanner(rows.find((row) => row.path === announcementPath)?.copy ?? {}),
+  };
 }
 
 export async function savePageCopy(path: string, revision: number, edits: PageEdits, actor: string, publish: boolean) {

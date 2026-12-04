@@ -8,12 +8,14 @@ if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required to prep
 const sql = neon(process.env.DATABASE_URL);
 const schema = await readFile(new URL("../db/001-events.sql", import.meta.url), "utf8");
 const workspace = await readFile(new URL("../db/002-staff-workspace.sql", import.meta.url), "utf8");
+const media = await readFile(new URL("../db/003-banner-media.sql", import.meta.url), "utf8");
 const drafts = JSON.parse(await readFile(new URL("../db/legacy-event-drafts.json", import.meta.url), "utf8"));
 try {
   const results = await sql.transaction([
     sql`select pg_advisory_xact_lock(hashtext('ita-event-drafts-v1'))`,
     sql.query(schema),
     ...workspace.split(/^-- statement\s*$/m).map((statement) => sql.query(statement.trim())),
+    ...media.split(/^-- statement\s*$/m).map((statement) => sql.query(statement.trim())),
     sql`create index if not exists ita_events_calendar_idx on public.ita_events (start_date, start_time, id) where status = 'published'`,
     ...drafts.map((event) => sql`
       insert into public.ita_events (
