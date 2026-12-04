@@ -1,0 +1,30 @@
+import { readFile } from "node:fs/promises";
+import { neon } from "@neondatabase/serverless";
+
+const requested = process.argv.includes("--apply");
+if (!requested && (process.env.VERCEL !== "1" || !process.env.DATABASE_URL)) process.exit(0);
+if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required to prepare the event database.");
+
+const sql = neon(process.env.DATABASE_URL);
+const schema = await readFile(new URL("../db/001-events.sql", import.meta.url), "utf8");
+const drafts = JSON.parse(await readFile(new URL("../db/legacy-event-drafts.json", import.meta.url), "utf8"));
+try {
+  const results = await sql.transaction([
+    sql`select pg_advisory_xact_lock(hashtext('ita-event-drafts-v1'))`,
+    sql.query(schema),
+    sql`create index if not exists ita_events_calendar_idx on public.ita_events (start_date, start_time, id) where status = 'published'`,
+    ...drafts.map((event) => sql`
+      insert into public.ita_events (
+        source_id, slug, title, description, start_date, end_date, start_time, end_time, venue, city, legacy_event_url
+      ) values (
+        ${event.sourceId}, ${event.slug}, ${event.title}, ${event.description}, ${event.startDate}, ${event.endDate},
+        ${event.startTime}, ${event.endTime}, ${event.venue}, ${event.city}, ${event.legacyEventUrl}
+      ) on conflict do nothing
+    `),
+    sql`select count(*)::int as count from public.ita_events`,
+  ]);
+  console.log("Neon event database ready. Event rows: " + results.at(-1)[0].count);
+} catch (error) {
+  console.error("Preparing the Neon event database failed. Verify the linked database and its permissions.", error?.code ?? "");
+  process.exitCode = 1;
+}

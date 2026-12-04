@@ -1,0 +1,50 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { authConfigured, staffUser } from "../../src/events/auth";
+import { enroll, sendCode, signIn, verify } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+const notices: Record<string, string> = {
+  account: "Sign-in failed. Check your email and password and verify your staff email if needed.",
+  unavailable: "Staff sign-in is temporarily unavailable.",
+  verify: "Check your staff email for the verification code. If it hasn’t arrived, request a code.",
+  code: "The code could not be verified. Try the most recent code.",
+  verified: "Your email is verified. Sign in to manage events.",
+};
+
+export default async function StaffSignIn({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
+  if (await staffUser()) redirect("/staff/events");
+  const { notice } = await searchParams;
+  return (
+    <main className="event-shell staff-shell">
+      <Link href="/">Illinois Trucking Association</Link>
+      <h1>Staff sign-in</h1>
+      {notice && notices[notice] && <p role="status">{notices[notice]}</p>}
+      {authConfigured() ? <>
+        <form className="event-form" action={signIn}>
+          <label>Staff email<input name="email" type="email" autoComplete="email" required /></label>
+          <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
+          <button className="event-button">Sign in</button>
+        </form>
+        <details open={notice === "verify" || notice === "code"}>
+          <summary>Set up or verify staff access</summary>
+          <form className="event-form" action={enroll}>
+            <label>Name<input name="name" autoComplete="name" maxLength={120} required /></label>
+            <label>Staff email<input name="email" type="email" autoComplete="email" required /></label>
+            <label>Password (at least 12 characters)<input name="password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
+            <button className="event-button">Create staff sign-in</button>
+          </form>
+          <form className="event-form" action={verify}>
+            <label>Staff email<input name="email" type="email" autoComplete="email" required /></label>
+            <label>Email verification code<input name="otp" inputMode="numeric" autoComplete="one-time-code" minLength={6} maxLength={8} /></label>
+            <div className="event-actions">
+              <button className="event-button">Verify email</button>
+              <button className="event-button" formAction={sendCode}>Send verification code</button>
+            </div>
+          </form>
+        </details>
+      </> : <p>Staff sign-in is waiting for the site’s authentication settings.</p>}
+    </main>
+  );
+}

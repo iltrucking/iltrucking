@@ -3,16 +3,23 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24 <25" },
+  "engines": {
+    "node": ">=24 <25"
+  },
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/prepare-event-db.mjs",
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test src/accounting/*.test.ts",
+    "test": "node --test src/accounting/*.test.ts src/events/*.test.ts",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/prepare-event-db.mjs --apply",
+    "legacy:capture": "node --use-env-proxy scripts/capture-legacy-site.mjs",
     "check": "npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
+    "@neon/auth": "^0.8.2",
+    "@neondatabase/serverless": "^1.2.2",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
@@ -21,6 +28,7 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "cheerio": "^1.2.0",
     "typescript": "6.0.3"
   }
 }

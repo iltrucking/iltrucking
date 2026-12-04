@@ -1,0 +1,27 @@
+[
+  {
+    "sourceId": "2002368", "slug": "where-is-it-in-the-fmcsr", "title": "Where is it in the FMCSR?",
+    "description": "First session of a 12-session webinar series. Visit the event listing for registration and the series schedule.",
+    "startDate": "2027-01-21", "endDate": "2027-01-21", "startTime": "09:00", "endTime": "10:30",
+    "venue": "Online webinar", "city": "",
+    "legacyEventUrl": "https://members.iltrucking.org/event-calendar/Details/where-is-it-in-the-fmcsr-2002368?sourceTypeId=Website"
+  },
+  {
+    "sourceId": "1967483", "slug": "boxing-night-2027", "title": "Boxing Night 2027", "description": "",
+    "startDate": "2027-02-11", "endDate": "2027-02-11", "startTime": "17:00", "endTime": "22:00",
+    "venue": "Ashton Place", "city": "Willowbrook, IL",
+    "legacyEventUrl": "https://members.iltrucking.org/event-calendar/Details/boxing-night-2027-1967483?sourceTypeId=Website"
+  },
+  {
+    "sourceId": "1995563", "slug": "safety-maintenance-conference-2027", "title": "Safety & Maintenance Conference 2027", "description": "",
+    "startDate": "2027-04-06", "endDate": "2027-04-07", "startTime": null, "endTime": null,
+    "venue": "DoubleTree by Hilton", "city": "Bloomington, IL",
+    "legacyEventUrl": "https://members.iltrucking.org/event-calendar/Details/safety-maintenance-conference-2027-1995563?sourceTypeId=Website"
+  },
+  {
+    "sourceId": "1995610", "slug": "illinois-truck-driving-championship-2027", "title": "Illinois Truck Driving Championship 2027", "description": "",
+    "startDate": "2027-06-04", "endDate": "2027-06-05", "startTime": null, "endTime": null,
+    "venue": "Tinley Park Convention Center", "city": "Tinley Park, IL",
+    "legacyEventUrl": "https://members.iltrucking.org/event-calendar/Details/illinois-truck-driving-championship-2027-1995610?sourceTypeId=Website"
+  }
+]
