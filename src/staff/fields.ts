@@ -1,0 +1,78 @@
+export const isUuid = (value: string) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+
+export function text(form: FormData, key: string, limit: number, required = false) {
+  const value = form.get(key);
+  if (value === null && !required) return "";
+  if (typeof value !== "string") throw new Error("Invalid " + key);
+  const trimmed = value.trim();
+  if (trimmed.length > limit || (required && !trimmed)) throw new Error("Invalid " + key);
+  return trimmed;
+}
+
+export function uuid(form: FormData, key: string, required: true): string;
+export function uuid(form: FormData, key: string, required?: false): string | null;
+export function uuid(form: FormData, key: string, required = false) {
+  const value = text(form, key, 36, required);
+  if (!value) return null;
+  if (!isUuid(value)) throw new Error("Invalid identifier");
+  return value;
+}
+
+export function integer(form: FormData, key: string, min: number, max: number, required: true): number;
+export function integer(form: FormData, key: string, min: number, max: number, required?: false): number | null;
+export function integer(form: FormData, key: string, min: number, max: number, required = false) {
+  const raw = text(form, key, 12, required);
+  if (!raw) return null;
+  const value = Number(raw);
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value < min || value > max) {
+    throw new Error("Invalid " + key);
+  }
+  return value;
+}
+
+export function editKey(form: FormData) {
+  const id = uuid(form, "id");
+  return id ? { id, revision: integer(form, "revision", 1, 2_147_483_646, true) } : null;
+}
+export type EditKey = NonNullable<ReturnType<typeof editKey>>;
+
+export function oneOf<T extends string>(form: FormData, key: string, values: readonly T[]) {
+  const value = text(form, key, 60, true) as T;
+  if (!values.includes(value)) throw new Error("Invalid " + key);
+  return value;
+}
+
+export function email(form: FormData, key: string) {
+  const value = text(form, key, 254);
+  if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new Error("Invalid email");
+  return value;
+}
+
+export function isoDate(form: FormData, key: string) {
+  const value = text(form, key, 10);
+  if (!value) return null;
+  const timestamp = Date.parse(value);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(timestamp) ||
+      new Date(timestamp).toISOString().slice(0, 10) !== value) throw new Error("Invalid date");
+  return value;
+}
+
+export function website(form: FormData, key: string) {
+  const value = text(form, key, 2000);
+  if (!value) return "";
+  const url = new URL(value);
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) throw new Error("Invalid website");
+  return url.href;
+}
+
+export const memberStatuses = ["prospect", "active", "lapsed", "inactive"] as const;
+export const offerKinds = ["attendee", "table or team", "sponsorship", "exhibitor"] as const;
+export const registrationStatuses = ["confirmed", "waitlisted", "cancelled"] as const;
+
+export function offerPrice(form: FormData) {
+  const price = text(form, "price", 12);
+  if (!price) return null;
+  if (!/^\d{1,7}(?:\.\d{1,2})?$/.test(price)) throw new Error("Invalid price");
+  const [dollars, cents = ""] = price.split(".");
+  return Number(dollars) * 100 + Number(cents.padEnd(2, "0"));
+}

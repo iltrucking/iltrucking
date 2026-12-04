@@ -1,6 +1,6 @@
 # Illinois Trucking Association
 
-The first cloud implementation of the ITA rebuild includes a public Next.js homepage and a QuickBooks accounting proof exercised with local fixtures.
+The ITA rebuild serves the mirrored public website and a Neon-backed staff workspace.
 
 ## Start developing
 
@@ -11,7 +11,17 @@ npm ci --cache /tmp/iltrucking-npm
 npm run dev -- --hostname 0.0.0.0 --port 3000
 ```
 
-The homepage is at `/`. Run `npm run check` for type checking, accounting fixture tests, and the production build. To check the production output locally, run `npm run start -- --hostname 0.0.0.0 --port 3000` after the build.
+The homepage is at `/`. Run `npm run check` for type checking, database and accounting fixture tests, and the production build. To check the production output locally, run `npm run start -- --hostname 0.0.0.0 --port 3000` after the build.
+
+## Staff workspace
+
+Sign in at `/staff` using a verified Neon Auth email in `ITA_STAFF_EMAILS`. The linked Vercel project supplies `DATABASE_URL` and `NEON_AUTH_BASE_URL`. Configure `NEON_AUTH_COOKIE_SECRET` as a sensitive Vercel variable.
+
+- CRM records company and membership details, contacts, internal notes, and linked event registrations.
+- Events supports drafts, publication, and event seat limits. Registration types support attendees, tables or teams, sponsors, and exhibitors. Staff can record reservations, manage a waitlist, check in named attendees, and export a roster.
+- Website content supports edits to copy, links, and captured images on mirrored pages. Save a draft to preview it, publish the revision, or restore a previous publication as a draft.
+
+Vercel applies the Neon schema during its build. For local development, configure a development database in `.env.local` and run `npm run db:migrate`. Public registration links continue to use GrowthZone during the transition. The QuickBooks integration is exercised with local accounting fixtures.
 
 - [Build blueprint](docs/BUILD-BLUEPRINT.md)
 - [Prior project handoff](docs/CODEX-HANDOFF.md)

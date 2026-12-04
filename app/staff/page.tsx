@@ -14,7 +14,7 @@ const notices: Record<string, string> = {
 };
 
 export default async function StaffSignIn({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
-  if (await staffUser()) redirect("/staff/events");
+  if (await staffUser()) redirect("/staff/dashboard");
   const { notice } = await searchParams;
   return (
     <main className="event-shell staff-shell">

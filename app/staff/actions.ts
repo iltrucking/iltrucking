@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { emailAllowed, eventAuth, staffUser } from "../../src/events/auth";
 import { readEventFields } from "../../src/events/model";
 import { storeEvent } from "../../src/events/storage";
+import { integer } from "../../src/staff/fields";
 
 function identity(form: FormData) {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
@@ -22,7 +23,7 @@ export async function signIn(form: FormData) {
     redirect("/staff?notice=unavailable");
   }
   if (result.error) redirect("/staff?notice=account");
-  redirect("/staff/events");
+  redirect("/staff/dashboard");
 }
 
 export async function enroll(form: FormData) {
@@ -78,15 +79,17 @@ export async function saveEvent(form: FormData) {
     redirect("/staff/events?notice=invalid");
   }
   let fields;
+  let seatLimit;
   try {
     fields = readEventFields(form);
+    seatLimit = integer(form, "seat_limit", 1, 100000);
   } catch {
     redirect("/staff/events?notice=invalid");
   }
   const publish = form.get("intent") === "publish";
   let saved;
   try {
-    saved = await storeEvent(fields, user.id, id ? { id, revision } : null, publish);
+    saved = await storeEvent(fields, user.id, id ? { id, revision } : null, publish, seatLimit);
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "23505") redirect("/staff/events?notice=duplicate");
     redirect("/staff/events?notice=unavailable");

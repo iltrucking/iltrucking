@@ -13,7 +13,7 @@ export type EventFields = {
   city: string;
   legacy_event_url: string | null;
 };
-export type StaffEvent = EventFields & { id: string; revision: number; status: "draft" | "published" };
+export type StaffEvent = EventFields & { id: string; revision: number; status: "draft" | "published"; seat_limit: number | null };
 
 export function readEventFields(form: FormData): EventFields {
   const field = (name: string) => String(form.get(name) ?? "").trim();
