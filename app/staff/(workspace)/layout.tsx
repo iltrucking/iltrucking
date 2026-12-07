@@ -27,7 +27,7 @@ export default async function WorkspaceLayout({ children }: { children: ReactNod
     <div className="workspace-content">
       <div className="workspace-topbar">
         <WorkspaceSection />
-        <Link href="/">View website <span aria-hidden="true">↗</span></Link>
+        <Link href="/">View website</Link>
       </div>
       <main className="workspace-main" id="workspace-main">{children}</main>
     </div>

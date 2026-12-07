@@ -55,6 +55,7 @@
   }
   .events-table tbody tr:last-child { border-bottom: 0; }
   .events-table tbody tr > * { padding: 0; border: 0; width: auto; min-width: 0; }
+  .events-table tbody tr > :is(:first-child, :last-child) { padding-inline: 0; }
   .events-table-name { grid-area: name; }
   .events-table-date { grid-area: date; }
   .events-table-status { grid-area: status; justify-self: end; }

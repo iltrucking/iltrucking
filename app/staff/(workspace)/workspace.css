@@ -93,7 +93,7 @@
   font-size: .86rem;
   font-weight: 650;
 }
-.workspace-topbar a { display: inline-flex; align-items: center; gap: .38rem; text-decoration: none; }
+.workspace-topbar a { text-decoration: none; }
 .workspace-topbar a:hover { text-decoration: underline; }
 .workspace-main { max-width: 1440px; padding: clamp(1rem, 3vw, 2.6rem); width: 100%; min-width: 0; }
 .workspace-page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin: 0 0 1.45rem; flex-wrap: wrap; }
@@ -187,7 +187,7 @@
   .workspace { grid-template-columns: minmax(0, 1fr); }
   .workspace-sidebar { position: static; min-height: 0; border-right: 0; border-bottom: 1px solid var(--staff-line); padding: .8rem; gap: .6rem; }
   .workspace-sidebar nav { display: flex; flex-wrap: wrap; }
-  .workspace-sidebar nav a { gap: .4rem; padding: .45rem .55rem; }
+  .workspace-sidebar nav a { gap: .34rem; padding: .45rem .43rem; font-size: .81rem; }
   .workspace-sidebar-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; padding: .45rem .45rem 0; }
   .workspace-topbar { min-height: 2.8rem; }
   .workspace-main { padding: 1rem; }
