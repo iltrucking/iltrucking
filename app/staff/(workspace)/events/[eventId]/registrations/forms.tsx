@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { offerKinds, registrationStatuses } from "../../../../../src/staff/fields";
-import type { Affiliation, Attendee, Offer, Registration } from "../../../../../src/staff/registrations";
-import { RecordKey } from "../../components";
-import { saveAttendeeAction, saveOfferAction, saveRegistrationAction } from "../../mutations";
+import { offerKinds, registrationStatuses } from "../../../../../../src/staff/fields";
+import type { Affiliation, Attendee, Offer, Registration } from "../../../../../../src/staff/registrations";
+import { RecordKey } from "../../../components";
+import { saveAttendeeAction, saveOfferAction, saveRegistrationAction } from "../../../mutations";
 
 function EventKey({ event }: { event: string }) {
   return <input type="hidden" name="event_id" value={event} />;

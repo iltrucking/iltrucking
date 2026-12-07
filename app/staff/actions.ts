@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { emailAllowed, eventAuth, staffUser } from "../../src/events/auth";
 import { readEventFields } from "../../src/events/model";
 import { storeEvent } from "../../src/events/storage";
-import { integer } from "../../src/staff/fields";
+import { integer, isUuid } from "../../src/staff/fields";
 
 function identity(form: FormData) {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
@@ -75,24 +75,27 @@ export async function saveEvent(form: FormData) {
   if (!user) redirect("/staff?notice=verify");
   const id = String(form.get("id") ?? "");
   const revision = Number(form.get("revision"));
-  if (id && (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id) || !Number.isSafeInteger(revision) || revision < 1)) {
+  if (id && !isUuid(id)) {
     redirect("/staff/events?notice=invalid");
   }
+  const route = "/staff/events/" + (id || "new");
+  if (id && (!Number.isSafeInteger(revision) || revision < 1)) redirect(route + "?notice=invalid");
   let fields;
   let seatLimit;
   try {
     fields = readEventFields(form);
     seatLimit = integer(form, "seat_limit", 1, 100000);
   } catch {
-    redirect("/staff/events?notice=invalid");
+    redirect(route + "?notice=invalid");
   }
   const publish = form.get("intent") === "publish";
-  let saved;
+  let savedId;
   try {
-    saved = await storeEvent(fields, user.id, id ? { id, revision } : null, publish, seatLimit);
+    savedId = await storeEvent(fields, user.id, id ? { id, revision } : null, publish, seatLimit);
   } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "23505") redirect("/staff/events?notice=duplicate");
-    redirect("/staff/events?notice=unavailable");
+    if (error instanceof Error && "code" in error && error.code === "23505") redirect(route + "?notice=duplicate");
+    redirect(route + "?notice=unavailable");
   }
-  redirect("/staff/events?notice=" + (saved ? "saved" : "conflict"));
+  if (!savedId) redirect(route + "?notice=conflict");
+  redirect("/staff/events/" + savedId + "?notice=" + (id ? "saved" : "created"));
 }

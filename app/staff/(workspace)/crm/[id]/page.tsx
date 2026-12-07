@@ -28,7 +28,7 @@ export default async function CompanyPage({ params, searchParams }: { params: Pr
       {registrations.length ? <div className="workspace-table-wrap"><table className="workspace-table">
         <thead><tr><th>Event</th><th>Registrant</th><th>Quantity</th><th>Status</th></tr></thead>
         <tbody>{registrations.map((registration, index) => <tr key={registration.event_id + ":" + index}>
-          <th scope="row"><Link href={"/staff/registrations/" + registration.event_id}>{registration.title}</Link></th>
+          <th scope="row"><Link href={"/staff/events/" + registration.event_id + "/registrations"}>{registration.title}</Link></th>
           <td>{registration.purchaser_name}</td><td>{registration.units}</td><td className="workspace-status">{registration.status}</td>
         </tr>)}</tbody>
       </table></div> : <Empty>No registrations linked to this company.</Empty>}

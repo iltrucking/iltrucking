@@ -1,0 +1,71 @@
+.workspace a.event-add { background: var(--staff-red); border-color: var(--staff-red); }
+.workspace a.event-add:hover { background: #86182b; }
+.event-add span { font-size: 1.12rem; line-height: 1; }
+.events-overview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.events-list { background: white; border: 1px solid var(--staff-line); border-radius: .7rem; box-shadow: 0 1px 2px #17263208; }
+.events-list-header { display: grid; gap: .85rem; padding: 1.1rem 1.2rem; }
+.events-list-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: .55rem; }
+.events-list-heading h2 { font-size: 1.15rem; letter-spacing: -.025em; margin: 0; }
+.events-list-heading span, .event-row-note { color: var(--staff-muted); font-size: .8rem; }
+.events-filter { display: flex; gap: .53rem; flex-wrap: wrap; align-items: center; }
+.events-filter label:first-child { flex: 1 1 12rem; max-width: 26rem; }
+.events-filter label:nth-child(2) { flex: 0 1 9rem; }
+.events-filter a { font-size: .83rem; padding: .3rem; }
+.events-table { border-top: 1px solid var(--staff-line); }
+.events-table tr > :first-child { padding-left: 1.2rem; }
+.events-table tr > :last-child { padding-right: 1.2rem; }
+.events-table tbody tr:hover { background: #fbfcfd; }
+.events-table th, .events-table td { padding-block: .85rem; vertical-align: middle; }
+.events-table-name { width: 34%; overflow-wrap: anywhere; }
+.events-table-name a { font-size: .94rem; color: var(--staff-ink); font-weight: 690; }
+.events-table-name a:not(:hover) { text-decoration: none; }
+.event-row-note { display: block; margin-top: .24rem; font-weight: 400; line-height: 1.35; }
+.events-table-date { color: var(--staff-muted); }
+.events-table-roster { min-width: 8rem; }
+.events-table-roster a { font-weight: 600; }
+.events-table-edit { width: 1%; }
+.workspace .events-table-edit a.workspace-button { min-height: 1.95rem; padding: .27rem .6rem; font-size: .79rem; }
+.event-status { display: inline-flex; align-items: center; gap: .34rem; border-radius: 999px; padding: .24rem .54rem; font-size: .76rem; font-weight: 650; line-height: 1.2; }
+.event-status::before { content: ""; width: .34rem; height: .34rem; border-radius: 50%; background: currentColor; }
+.event-status-draft { background: #f5ede0; color: #775018; }
+.event-status-published { background: #e6f4eb; color: #1b6342; }
+.events-empty { padding: 1.35rem 1.2rem; border-top: 1px solid var(--staff-line); }
+.events-empty a { display: inline-block; margin-top: .55rem; font-size: .9rem; }
+.event-tabs { display: flex; gap: 1.35rem; border-bottom: 1px solid var(--staff-line); margin: 0 0 1.2rem; }
+.event-tabs a { color: var(--staff-muted); padding: .52rem .15rem; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 625; font-size: .88rem; text-decoration: none; }
+.event-tabs a:hover { color: var(--staff-accent); }
+.event-tabs a[aria-current] { border-color: var(--staff-red); color: var(--staff-ink); }
+.event-editor { max-width: 55rem; }
+.event-editor .event-editor-section { display: grid; gap: .85rem; min-inline-size: 0; margin: 0; }
+.event-editor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.event-editor-actions { padding-block: .3rem 1rem; }
+.event-editor-actions > a { padding: .35rem; font-size: .87rem; }
+
+@media (max-width: 820px) {
+  .events-table, .events-table tbody { display: block; }
+  .events-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .events-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name status" "date date" "roster edit";
+    column-gap: .6rem;
+    row-gap: .45rem;
+    padding: .85rem 1rem;
+    border-bottom: 1px solid var(--staff-line);
+  }
+  .events-table tbody tr:last-child { border-bottom: 0; }
+  .events-table tbody tr > * { padding: 0; border: 0; width: auto; min-width: 0; }
+  .events-table-name { grid-area: name; }
+  .events-table-date { grid-area: date; }
+  .events-table-status { grid-area: status; justify-self: end; }
+  .events-table-roster { grid-area: roster; align-self: center; }
+  .events-table-edit { grid-area: edit; justify-self: end; }
+}
+@media (max-width: 480px) {
+  .events-overview { gap: .48rem; }
+  .events-overview a.workspace-metric, .events-overview-metric { gap: .32rem; padding: .63rem; }
+  .events-overview span { font-size: .73rem; }
+  .events-overview strong { font-size: 1.5rem; }
+  .events-list-header { padding: .85rem 1rem; }
+  .event-editor-grid { grid-template-columns: minmax(0, 1fr); }
+}

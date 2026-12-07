@@ -15,13 +15,13 @@ export default async function StaffDashboard() {
       "order by start_date,title limit 8", []).then((rows) => rows as { id: string; title: string; start_date: string; status: string }[]),
   ]);
   return <>
-    <PageHeader title="Overview" actions={<Link className="workspace-button" href="/staff/events?create=1">Create event</Link>} />
+    <PageHeader title="Overview" actions={<Link className="workspace-button" href="/staff/events/new">Add Event</Link>} />
     <div className="workspace-metrics">
       {[
         { href: "/staff/crm", label: "Companies", value: counts[0]?.companies },
         { href: "/staff/crm", label: "Active contacts", value: counts[0]?.contacts },
-        { href: "/staff/events", label: "Draft events", value: counts[0]?.drafts },
-        { href: "/staff/registrations", label: "Waitlisted registrations", value: counts[0]?.waitlist },
+        { href: "/staff/events?view=draft", label: "Draft events", value: counts[0]?.drafts },
+        { href: "/staff/events?view=waitlist", label: "Waitlisted registrations", value: counts[0]?.waitlist },
       ].map((item) => <Link className="workspace-metric" key={item.label} href={item.href}>
         <span>{item.label}</span><strong>{item.value ?? 0}</strong>
       </Link>)}
@@ -30,9 +30,9 @@ export default async function StaffDashboard() {
       {upcoming.length ? <div className="workspace-table-wrap"><table className="workspace-table">
         <thead><tr><th>Event</th><th>Starts</th><th>Status</th><th>Roster</th></tr></thead>
         <tbody>{upcoming.map((event) => <tr key={event.id}>
-          <th scope="row"><Link href={"/staff/events?event=" + event.id}>{event.title}</Link></th>
+          <th scope="row"><Link href={"/staff/events/" + event.id}>{event.title}</Link></th>
           <td>{event.start_date}</td><td className="workspace-status">{event.status}</td>
-          <td><Link href={"/staff/registrations/" + event.id}>View roster<span className="workspace-sr"> for {event.title}</span></Link></td>
+          <td><Link href={"/staff/events/" + event.id + "/registrations"}>View roster<span className="workspace-sr"> for {event.title}</span></Link></td>
         </tr>)}</tbody>
       </table></div> : <Empty>No upcoming events.</Empty>}
     </Panel>

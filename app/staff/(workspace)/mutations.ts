@@ -53,8 +53,8 @@ export async function saveContactAction(form: FormData) {
 
 export async function saveOfferAction(form: FormData) {
   const user = await requireStaff();
-  const event = parsedId(form, "event_id", "/staff/registrations");
-  const route = "/staff/registrations/" + event;
+  const event = parsedId(form, "event_id", "/staff/events");
+  const route = "/staff/events/" + event + "/registrations";
   let saved;
   try { saved = await saveOffer(event, offerFields(form), user.id, editKey(form)); }
   catch (error) { redirect(route + "?notice=" + databaseNotice(error)); }
@@ -63,8 +63,8 @@ export async function saveOfferAction(form: FormData) {
 
 export async function saveRegistrationAction(form: FormData) {
   const user = await requireStaff();
-  const event = parsedId(form, "event_id", "/staff/registrations");
-  const route = "/staff/registrations/" + event;
+  const event = parsedId(form, "event_id", "/staff/events");
+  const route = "/staff/events/" + event + "/registrations";
   let registration;
   try {
     registration = await saveRegistration(event, registrationFields(form), user.id, editKey(form), uuid(form, "request_id", true));
@@ -76,8 +76,8 @@ export async function saveRegistrationAction(form: FormData) {
 
 export async function saveAttendeeAction(form: FormData) {
   const user = await requireStaff();
-  const event = parsedId(form, "event_id", "/staff/registrations");
-  const route = "/staff/registrations/" + event;
+  const event = parsedId(form, "event_id", "/staff/events");
+  const route = "/staff/events/" + event + "/registrations";
   const registration = parsedId(form, "registration_id", route);
   try {
     await saveAttendee(event, registration, attendeeFields(form), user.id, editKey(form), uuid(form, "request_id", true));

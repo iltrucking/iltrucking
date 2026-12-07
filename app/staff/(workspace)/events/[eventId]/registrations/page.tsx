@@ -1,17 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { isUuid } from "../../../../../src/staff/fields";
-import { requireStaff } from "../../../../../src/staff/guard";
-import { type Attendee, eventRoster } from "../../../../../src/staff/registrations";
-import { Back, Empty, Notice, PageHeader, Panel } from "../../components";
+import { staffEvent } from "../../../../../../src/events/storage";
+import { isUuid } from "../../../../../../src/staff/fields";
+import { requireStaff } from "../../../../../../src/staff/guard";
+import { type Attendee, eventRoster } from "../../../../../../src/staff/registrations";
+import { Empty, Notice, Panel } from "../../../components";
+import { EventHeader } from "../../event-header";
 import { AttendeeForm, OfferForm, RegistrationForm } from "./forms";
 
 export default async function Roster({ params, searchParams }: { params: Promise<{ eventId: string }>; searchParams: Promise<{ notice?: string; q?: string; booking?: string }> }) {
   await requireStaff();
   const [{ eventId }, { notice, q, booking }] = await Promise.all([params, searchParams]);
   if (!isUuid(eventId)) notFound();
-  const { event, offers, registrations, attendees, affiliations } = await eventRoster(eventId);
+  const [event, { offers, registrations, attendees, affiliations }] = await Promise.all([staffEvent(eventId), eventRoster(eventId)]);
   if (!event) notFound();
+  const href = "/staff/events/" + eventId + "/registrations";
   const seats = registrations.reduce((total, row) => total + (row.status === "confirmed" ? row.units * row.seats_per_unit : 0), 0);
   const waitlist = registrations.filter((row) => row.status === "waitlisted").length;
   const byRegistration = new Map<string, Attendee[]>();
@@ -27,12 +30,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
       .some((value) => value.toLowerCase().includes(needle)),
   ) : registrations;
   return <>
-    <Back href="/staff/registrations">All events</Back>
-    <PageHeader title={event.title} description={event.start_date + " · " + event.status}
-      actions={<>
-        <Link href={"/staff/events?event=" + eventId} className="workspace-button workspace-secondary">Edit event</Link>
-        <a href={"/staff/registrations/" + eventId + "/export"} className="workspace-button">Export roster CSV</a>
-      </>} />
+    <EventHeader event={event} section="registrations" />
     <Notice code={notice} />
     <div className="workspace-metrics">
       <div className="workspace-panel"><span>Confirmed seats</span><div><strong>{seats}{event.seat_limit === null ? "" : " / " + event.seat_limit}</strong></div></div>
@@ -53,7 +51,7 @@ export default async function Roster({ params, searchParams }: { params: Promise
       {registrations.length > 0 && <form method="get" className="workspace-form workspace-filter">
         <label>Find a registrant or attendee<input name="q" defaultValue={search} maxLength={120} /></label>
         <button className="workspace-button workspace-secondary">Search roster</button>
-        {search && <Link href={"/staff/registrations/" + eventId}>Clear search</Link>}
+        {search && <Link href={href}>Clear search</Link>}
       </form>}
       {!visible.length && <Empty>{search ? "No registration matches that search." : "No registrations yet."}</Empty>}
       {visible.map((registration) => {

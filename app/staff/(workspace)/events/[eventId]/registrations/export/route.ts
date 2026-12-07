@@ -1,7 +1,7 @@
-import { staffUser } from "../../../../../../src/events/auth";
-import { isUuid } from "../../../../../../src/staff/fields";
-import { disableStaffCache } from "../../../../../../src/staff/guard";
-import { rosterExport } from "../../../../../../src/staff/registrations";
+import { staffUser } from "../../../../../../../src/events/auth";
+import { isUuid } from "../../../../../../../src/staff/fields";
+import { disableStaffCache } from "../../../../../../../src/staff/guard";
+import { rosterExport } from "../../../../../../../src/staff/registrations";
 
 export const dynamic = "force-dynamic";
 const columns = ["event", "status", "registration_type", "units", "seats", "purchaser_name", "purchaser_email", "company", "attendee", "attendee_email", "checked_in_at"];

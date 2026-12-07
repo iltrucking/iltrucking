@@ -1,0 +1,10 @@
+.staff-login { min-height: 100vh; background: #f6f8f9; display: grid; place-items: start center; padding: clamp(1.25rem, 8vh, 5rem) 1rem 2rem; color: #172632; }
+.staff-login .staff-login-card { background: white; border: 1px solid #dee4e8; border-radius: .8rem; padding: clamp(1.25rem, 5vw, 2rem); margin: 0; width: min(100%, 29rem); box-shadow: 0 4px 14px #1726320d; font-family: system-ui, sans-serif; }
+.staff-login .staff-login-brand { display: inline-flex; align-items: center; gap: .55rem; color: #172632; font-size: .87rem; font-weight: 650; text-decoration: none; }
+.staff-login .staff-login-brand:hover { text-decoration: underline; }
+.staff-login-brand span { display: grid; place-items: center; width: 2.15rem; height: 2.15rem; border-radius: .48rem; background: #a32237; color: white; font-weight: 850; font-style: italic; letter-spacing: -.055em; }
+.staff-login h1 { font-size: clamp(1.65rem, 5vw, 2.15rem); letter-spacing: -.04em; margin: 1.3rem 0 .75rem; }
+.staff-login .event-form input { border-color: #b5c2cc; border-radius: .4rem; }
+.staff-login .event-button { border-radius: .45rem; background: #153d51; }
+.staff-login .event-button:hover { background: #0f3040; }
+.staff-login details { margin-bottom: 0; border-radius: .5rem; font-size: .88rem; }

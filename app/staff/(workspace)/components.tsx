@@ -36,7 +36,7 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 export function Back({ href, children }: { href: string; children: ReactNode }) {
-  return <Link className="workspace-back" href={href}>← {children}</Link>;
+  return <Link className="workspace-back" href={href}><span aria-hidden="true">← </span>{children}</Link>;
 }
 
 export function RecordKey({ record }: { record?: { id: string; revision: number } }) {

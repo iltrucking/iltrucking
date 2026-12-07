@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { requireStaff } from "../../../src/staff/guard";
 import { signOut } from "../actions";
-import { WorkspaceNavigation } from "./navigation";
+import { WorkspaceNavigation, WorkspaceSection } from "./navigation";
 import "./workspace.css";
 
 export const dynamic = "force-dynamic";
@@ -14,14 +14,22 @@ export default async function WorkspaceLayout({ children }: { children: ReactNod
   return <div className="workspace">
     <a className="workspace-skip" href="#workspace-main">Skip to workspace</a>
     <aside className="workspace-sidebar">
-      <Link href="/staff/dashboard" className="workspace-brand">Illinois Trucking<span>Staff workspace</span></Link>
+      <Link href="/staff/dashboard" className="workspace-brand">
+        <span className="workspace-brand-mark" aria-hidden="true">ITA</span>
+        <span className="workspace-brand-copy"><strong>Illinois Trucking</strong><span>Staff workspace</span></span>
+      </Link>
       <WorkspaceNavigation />
       <div className="workspace-sidebar-footer">
-        <Link href="/">View website</Link>
         <span className="workspace-email">{user.email}</span>
         <form action={signOut}><button className="workspace-quiet">Sign out</button></form>
       </div>
     </aside>
-    <main className="workspace-main" id="workspace-main">{children}</main>
+    <div className="workspace-content">
+      <div className="workspace-topbar">
+        <WorkspaceSection />
+        <Link href="/">View website <span aria-hidden="true">↗</span></Link>
+      </div>
+      <main className="workspace-main" id="workspace-main">{children}</main>
+    </div>
   </div>;
 }

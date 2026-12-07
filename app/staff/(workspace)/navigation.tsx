@@ -4,19 +4,28 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const routes = [
-  { href: "/staff/dashboard", name: "Overview" },
-  { href: "/staff/crm", name: "CRM" },
-  { href: "/staff/events", name: "Events" },
-  { href: "/staff/registrations", name: "Registrations" },
-  { href: "/staff/content", name: "Website" },
+  { href: "/staff/dashboard", name: "Overview", icon: "overview" },
+  { href: "/staff/crm", name: "CRM", icon: "crm" },
+  { href: "/staff/events", name: "Events", icon: "events" },
+  { href: "/staff/content", name: "Website", icon: "website" },
 ];
 
+function activeRoute(pathname: string) {
+  return routes.find(({ href }) => pathname === href || pathname.startsWith(href + "/"));
+}
+
+export function WorkspaceSection() {
+  const route = activeRoute(usePathname());
+  return <span>{route?.name ?? "Workspace"}</span>;
+}
+
 export function WorkspaceNavigation() {
-  const pathname = usePathname();
+  const active = activeRoute(usePathname());
   return <nav aria-label="Staff workspace">
     {routes.map((route) => {
-      const current = pathname === route.href || pathname.startsWith(route.href + "/");
-      return <Link key={route.href} aria-current={current ? "page" : undefined} href={route.href}>{route.name}</Link>;
+      return <Link key={route.href} aria-current={route === active ? "page" : undefined} href={route.href}>
+        <span aria-hidden="true" className={"workspace-nav-icon workspace-icon-" + route.icon} />{route.name}
+      </Link>;
     })}
   </nav>;
 }

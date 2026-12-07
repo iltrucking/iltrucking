@@ -35,22 +35,11 @@ export type Registration = RegistrationFields & EditKey & {
   offer_name: string; company_name: string | null; seats_per_unit: number; unit_price_cents: number | null;
 };
 export type Attendee = Pick<AttendeeFields, "name" | "email"> & EditKey & { registration_id: string; checked_in_at: string | null };
-export type RosterEvent = { id: string; title: string; start_date: string; status: string; seat_limit: number | null };
 export type Affiliation = { company_id: string; company_name: string; contact_id: string | null; contact_name: string | null };
-
-export async function rosterEvents() {
-  const sql = database();
-  return await sql.query(
-    "select e.id, e.title, e.start_date::text, e.status, e.seat_limit, count(r.id)::int as registration_count " +
-    "from public.ita_events e left join public.ita_registrations r on r.event_id=e.id and r.status<>'cancelled' " +
-    "group by e.id order by e.start_date desc,e.title", [],
-  ) as (RosterEvent & { registration_count: number })[];
-}
 
 export async function eventRoster(event: string) {
   const sql = database();
-  const [events, offers, registrations, attendees, affiliations] = await Promise.all([
-    sql.query("select id,title,start_date::text,status,seat_limit from public.ita_events where id=$1", [event]).then((rows) => rows as RosterEvent[]),
+  const [offers, registrations, attendees, affiliations] = await Promise.all([
     sql.query(
       "select o.*,coalesce(sum(r.units),0)::int as reserved_units from public.ita_event_offers o left join public.ita_registrations r " +
       "on r.offer_id=o.id and r.status='confirmed' where o.event_id=$1 group by o.id order by o.active desc,o.name", [event],
@@ -69,7 +58,7 @@ export async function eventRoster(event: string) {
       "join public.ita_companies c on c.id=m.company_id where m.active order by company_name,contact_name nulls first", [],
     ).then((rows) => rows as Affiliation[]),
   ]);
-  return { event: events[0] ?? null, offers, registrations, attendees, affiliations };
+  return { offers, registrations, attendees, affiliations };
 }
 
 export async function saveOffer(event: string, fields: OfferFields, actor: string, key: EditKey | null) {

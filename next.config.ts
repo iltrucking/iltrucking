@@ -19,7 +19,12 @@ const config: NextConfig = {
     };
   },
   async redirects() {
-    return Object.entries(legacy.redirects).map(([source, destination]) => ({ source, destination, permanent: true }));
+    return [
+      { source: "/staff/registrations", destination: "/staff/events", permanent: false },
+      { source: "/staff/registrations/:eventId", destination: "/staff/events/:eventId/registrations", permanent: false },
+      { source: "/staff/registrations/:eventId/export", destination: "/staff/events/:eventId/registrations/export", permanent: false },
+      ...Object.entries(legacy.redirects).map(([source, destination]) => ({ source, destination, permanent: true })),
+    ];
   },
 };
 
