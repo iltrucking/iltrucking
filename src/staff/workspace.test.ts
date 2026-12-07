@@ -20,7 +20,13 @@ test("migrations preserve events and enforce roster capacity, retry identity, an
     const migration = await readFile(new URL("../../db/002-staff-workspace.sql", import.meta.url), "utf8");
     await db.exec(migration);
     await db.exec(migration);
-    assert.equal((await db.query<{ status: string }>("select status from public.ita_events where id=$1", [event])).rows[0].status, "draft");
+    const registrationMigration = await readFile(new URL("../../db/004-event-registration-url.sql", import.meta.url), "utf8");
+    await db.exec(registrationMigration);
+    await db.exec(registrationMigration);
+    const previous = await db.query<{ status: string; external_registration_url: string | null }>(
+      "select status,external_registration_url from public.ita_events where id=$1", [event],
+    );
+    assert.deepEqual(previous.rows[0], { status: "draft", external_registration_url: null });
     await db.query("update public.ita_events set seat_limit=2 where id=$1", [event]);
     await db.query("insert into public.ita_companies (id,name,updated_by) values ($1,'Fixture Carrier','staff'),($2,'Other Carrier','staff')", [company, anotherCompany]);
     await db.query("insert into public.ita_contacts (id,company_id,first_name,last_name,updated_by) values ($1,$2,'Alex','Example','staff')", [contact, company]);

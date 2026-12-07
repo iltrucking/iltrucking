@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { eventDate, legacyCalendar } from "../../src/events/model";
+import { eventDate, legacyCalendar, registrationHref } from "../../src/events/model";
 import { upcomingEvents } from "../../src/events/storage";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +17,7 @@ export default async function EventCalendar() {
               <h2><Link href={"/events/" + event.slug}>{event.title}</Link></h2>
               <p>{eventDate(event)}</p>
               <p>{[event.venue, event.city].filter(Boolean).join(" · ")}</p>
+              <a className="event-button" href={registrationHref(event)} aria-label={"Register for " + event.title}>Register</a>
             </li>
           ))}
         </ul>

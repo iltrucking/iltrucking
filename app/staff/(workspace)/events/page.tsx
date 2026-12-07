@@ -16,6 +16,7 @@ const notices: Record<string, string> = {
 };
 
 function EventForm({ event }: { event?: StaffEvent }) {
+  const registrationHelpId = "registration-url-help-" + (event?.id ?? "new");
   return (
     <form className="workspace-form" action={saveEvent}>
       {event && <>
@@ -34,7 +35,12 @@ function EventForm({ event }: { event?: StaffEvent }) {
         <label>City<input name="city" defaultValue={event?.city} maxLength={120} /></label>
         <label>Seat limit<input name="seat_limit" type="number" min={1} max={100000} defaultValue={event?.seat_limit ?? undefined} placeholder="Unlimited" /></label>
       </div>
-      <label>Event or registration link<input name="legacy_event_url" type="url" defaultValue={event?.legacy_event_url ?? undefined} maxLength={2000} /></label>
+      <label>External registration URL
+        <input name="external_registration_url" type="url" placeholder="https://"
+          defaultValue={event?.external_registration_url ?? undefined} maxLength={2000} aria-describedby={registrationHelpId} />
+      </label>
+      <p className="workspace-help" id={registrationHelpId}>The public Register button opens this link. Leave it blank to use ITA registration.</p>
+      <label>Legacy event details URL<input name="legacy_event_url" type="url" defaultValue={event?.legacy_event_url ?? undefined} maxLength={2000} /></label>
       <div className="workspace-actions">
         {event?.status === "published" ? (
           <>

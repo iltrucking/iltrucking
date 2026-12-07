@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { eventDate, readEventFields } from "./model.ts";
+import { eventDate, readEventFields, registrationHref } from "./model.ts";
 
 function eventForm(values: Record<string, string> = {}) {
   const form = new FormData();
@@ -28,6 +28,21 @@ test("rejects impossible dates, reversed times, malformed slugs, and unsafe URLs
     { slug: "../staff" },
     { legacy_event_url: "javascript:alert(1)" },
     { legacy_event_url: "https://name:pass@example.com/" },
+    { external_registration_url: "javascript:alert(1)" },
+    { external_registration_url: "http://example.com/register" },
+    { external_registration_url: "https://name:pass@example.com/register" },
+    { external_registration_url: "//example.com/register" },
   ];
   for (const fields of invalidFields) assert.throws(() => readEventFields(eventForm(fields)));
+});
+
+test("uses the explicit external registration link and falls back to ITA registration when cleared", () => {
+  const legacy_event_url = "https://members.iltrucking.org/event-calendar/Details/boxing-night-2027-1967483";
+  const external = "https://example.com/boxing-night/signup?source=ita";
+  const linked = readEventFields(eventForm({ legacy_event_url, external_registration_url: " " + external + " " }));
+  assert.equal(linked.legacy_event_url, legacy_event_url);
+  assert.equal(registrationHref(linked), external);
+  const blank = readEventFields(eventForm({ legacy_event_url, external_registration_url: " " }));
+  assert.equal(blank.external_registration_url, null);
+  assert.equal(registrationHref(blank), "/events/boxing-night-2027/register");
 });

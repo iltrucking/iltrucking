@@ -12,6 +12,7 @@ export type EventFields = {
   venue: string;
   city: string;
   legacy_event_url: string | null;
+  external_registration_url: string | null;
 };
 export type StaffEvent = EventFields & { id: string; revision: number; status: "draft" | "published"; seat_limit: number | null };
 
@@ -33,15 +34,25 @@ export function readEventFields(form: FormData): EventFields {
       description.length > 12000 || venue.length > 180 || city.length > 120 ||
       !dateIsValid(start) || !dateIsValid(end) || end < start || !timeIsValid(startTime) || !timeIsValid(endTime) ||
       (start === end && startTime && endTime && endTime <= startTime)) throw new Error("Invalid event fields");
-  const enteredUrl = field("legacy_event_url");
-  const eventUrl = enteredUrl ? new URL(enteredUrl) : null;
-  if (eventUrl && (enteredUrl.length > 2000 || eventUrl.protocol !== "https:" || eventUrl.username || eventUrl.password)) {
-    throw new Error("Invalid registration link");
-  }
   return {
     slug, title, description, venue, city, start_date: start, end_date: end,
-    start_time: startTime || null, end_time: endTime || null, legacy_event_url: eventUrl?.href ?? null,
+    start_time: startTime || null, end_time: endTime || null,
+    legacy_event_url: optionalEventUrl(field("legacy_event_url")),
+    external_registration_url: optionalEventUrl(field("external_registration_url")),
   };
+}
+
+function optionalEventUrl(value: string) {
+  if (!value) return null;
+  const url = new URL(value);
+  if (value.length > 2000 || url.href.length > 2000 || url.protocol !== "https:" || url.username || url.password) {
+    throw new Error("Invalid event URL");
+  }
+  return url.href;
+}
+
+export function registrationHref(event: Pick<EventFields, "slug" | "external_registration_url">) {
+  return event.external_registration_url ?? "/events/" + event.slug + "/register";
 }
 
 const calendarDate = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });

@@ -83,7 +83,7 @@ h3 { margin-block: .25rem .4rem; font-size: 1.55rem; letter-spacing: -.03em; }
 .staff-shell{max-width:34rem}
 .event-form{display:grid;gap:.8rem;margin:1rem 0}
 .event-form label{display:grid;gap:.3rem;font-weight:600;min-width:0}
-.event-form input,.event-form textarea{width:100%;min-height:2.5rem;padding:.5rem;border:1px solid #8b98a6;border-radius:.2rem;font:inherit}
+.event-form input,.event-form textarea,.event-form select{width:100%;min-height:2.5rem;padding:.5rem;border:1px solid #8b98a6;border-radius:.2rem;font:inherit}
 .event-grid-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.8rem}
 .event-actions{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}
 .event-button{background:#a6222e;color:white;border:0;border-radius:.2rem;padding:.7rem 1rem;font:inherit;font-weight:650;text-decoration:none;justify-self:start;display:inline-block;cursor:pointer}
