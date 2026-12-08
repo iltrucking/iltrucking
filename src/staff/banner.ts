@@ -70,3 +70,20 @@ export function bannerElements($: ReturnType<typeof load>) {
   const button = row.find(buttonSelector).first();
   return { row, image: row.find(imageSelector).first(), message: row.find(textSelector).first(), button, label: button.find(".fl-button-text").first() };
 }
+
+export function applyBanner($: ReturnType<typeof load>, banner: Banner) {
+  const { row, image, message, button, label } = bannerElements($);
+  if (!row.length || !image.length || !label.length || !message.length) return false;
+  if (image.attr("src") !== banner.imageSrc) {
+    image.attr("src", banner.imageSrc).removeAttr("srcset").removeAttr("data-srcset").removeAttr("data-lazy-srcset")
+      .removeAttr("width").removeAttr("height");
+    for (const key of ["data-src", "data-lazy-src"]) if (image.attr(key)) image.attr(key, banner.imageSrc);
+    image.closest("picture").find("source").remove();
+  }
+  image.attr("alt", banner.imageAlt);
+  message.text(banner.message);
+  if (banner.message.includes("\n")) message.css("white-space", "pre-line");
+  label.text(banner.buttonText);
+  button.attr("href", banner.buttonHref);
+  return true;
+}

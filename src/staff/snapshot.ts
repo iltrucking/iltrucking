@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { load } from "cheerio";
 import manifest from "../legacy/manifest.json" with { type: "json" };
-import { bannerElements, type Banner, uploadedImagePath, validSiteLink } from "./banner.ts";
+import { applyBanner, bannerElements, type Banner, uploadedImagePath, validSiteLink } from "./banner.ts";
 
 export type Block = { id: string; kind: "text" | "link" | "image"; label: string; original: string };
 export type PageEdits = Record<string, string>;
@@ -112,36 +112,21 @@ export function renderSnapshot(html: string, edits: PageEdits, banner?: Banner |
     writers.get(block.id)?.(value);
     changed = true;
   }
-  if (banner || authoring) {
+  if (banner) changed = applyBanner($, banner) || changed;
+  if (authoring) {
     const { row, image, message, button, label } = bannerElements($);
-    if (banner && row.length && image.length && label.length && message.length) {
-      if (image.attr("src") !== banner.imageSrc) {
-        image.attr("src", banner.imageSrc).removeAttr("srcset").removeAttr("data-srcset").removeAttr("data-lazy-srcset")
-          .removeAttr("width").removeAttr("height");
-        for (const key of ["data-src", "data-lazy-src"]) if (image.attr(key)) image.attr(key, banner.imageSrc);
-        image.closest("picture").find("source").remove();
-      }
-      image.attr("alt", banner.imageAlt);
-      message.text(banner.message);
-      if (banner.message.includes("\n")) message.css("white-space", "pre-line");
-      label.text(banner.buttonText);
-      button.attr("href", banner.buttonHref);
-      changed = true;
-    }
-    if (authoring) {
-      row.attr("data-ita-banner", "");
-      image.attr("data-ita-banner-field", "imageSrc");
-      message.attr("data-ita-banner-field", "message");
-      button.attr("data-ita-banner-field", "buttonText");
-      label.attr("data-ita-banner-label", "");
-      for (const mark of markers.values()) mark();
-      $("head").append($("<style>").text(
-        ".fl-animation{opacity:1!important;visibility:visible!important;transform:none!important}" +
-        "[data-ita-edit],[data-ita-banner]{cursor:pointer;scroll-margin-top:12px}" +
-        "[data-ita-edit]:hover,[data-ita-banner]:hover,[data-ita-selected]{outline:2px solid #0082b5;outline-offset:2px}",
-      ));
-      changed = true;
-    }
+    row.attr("data-ita-banner", "");
+    image.attr("data-ita-banner-field", "imageSrc");
+    message.attr("data-ita-banner-field", "message");
+    button.attr("data-ita-banner-field", "buttonText");
+    label.attr("data-ita-banner-label", "");
+    for (const mark of markers.values()) mark();
+    $("head").append($("<style>").text(
+      ".fl-animation{opacity:1!important;visibility:visible!important;transform:none!important}" +
+      "[data-ita-edit],[data-ita-banner]{cursor:pointer;scroll-margin-top:12px}" +
+      "[data-ita-edit]:hover,[data-ita-banner]:hover,[data-ita-selected]{outline:2px solid #0082b5;outline-offset:2px}",
+    ));
+    changed = true;
   }
   return changed ? $.html() : html;
 }

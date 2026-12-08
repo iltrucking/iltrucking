@@ -6,6 +6,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { editableBlocks, readPageEdits, renderSnapshot } from "./snapshot.ts";
 import { bannerFromSnapshot, readBanner } from "./banner.ts";
 import { snapshotHtml } from "./snapshot.ts";
+import { siteChrome } from "../legacy/chrome.ts";
 
 test("migrations preserve events and enforce roster capacity, retry identity, and attendee seats", async () => {
   const db = new PGlite();
@@ -93,6 +94,20 @@ test("the shared announcement updates the existing slots and keeps member utilit
   assert.ok(preview.includes('<span data-ita-edit="'));
   form.set("buttonHref", "javascript:alert(1)");
   assert.throws(() => readBanner(form, () => true));
+});
+
+test("event pages use the captured public navigation, footer, and published announcement", async () => {
+  const home = await snapshotHtml("/");
+  const original = bannerFromSnapshot(home);
+  assert.ok(original);
+  const chrome = siteChrome(home, { ...original, message: "June 11 | Springfield, IL", buttonHref: "/events" });
+  assert.match(chrome.header.html, /June 11 \| Springfield, IL/);
+  assert.match(chrome.header.html, /href="\/events" aria-current="location">Events/);
+  assert.match(chrome.header.html, /aria-controls="ita-main-menu"/);
+  assert.match(chrome.header.html, /growthzoneapp\.com\/MIC\/Login/);
+  assert.match(chrome.footer.html, /2250 S\. Chicago St\./);
+  assert.doesNotMatch(chrome.header.html + chrome.footer.html, /<script|Your Trusted Partner in Trucking/);
+  assert.match(chrome.styles, /\.fl-node-3snc9vxpmhye/);
 });
 
 test("site edits preserve the original page, retain inline formatting, and reject unsafe link or image changes", () => {

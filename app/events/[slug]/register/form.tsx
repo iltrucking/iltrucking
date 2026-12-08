@@ -34,6 +34,6 @@ export function RegistrationForm({ action, offers }: {
     </div>
     {offers.some(({ price_cents }) => price_cents !== null && price_cents > 0) && <p>Payment is handled separately.</p>}
     {state.error && <p role="alert">{state.error}</p>}
-    <button className="event-button" disabled={pending}>{pending ? "Registering…" : "Confirm registration"}</button>
+    <button className="ita-event-cta" disabled={pending}>{pending ? "Registering…" : "Confirm registration"}</button>
   </form>;
 }

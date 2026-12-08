@@ -5,6 +5,7 @@ const config: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false },
   outputFileTracingIncludes: {
+    "/events{,/**}": ["./public" + legacy.routes["/"]],
     "/site-content/*": ["./public/legacy-pages/**/*.html"],
     "/staff/content": ["./public/legacy-pages/**/*.html"],
     "/staff/content/preview/*": ["./public/legacy-pages/**/*.html"],

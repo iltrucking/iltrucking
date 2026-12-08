@@ -1,0 +1,128 @@
+/* The captured Bootstrap stylesheet uses a 10px root size. The event pages use the site's app scale. */
+html:has(.ita-event-site) { font-size: 100%; }
+
+.ita-event-site.fl-page {
+  --ita-navy: #0b3f56;
+  --ita-red: #c42134;
+  --ita-event-line: #dce4e8;
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #232b31;
+  font-family: Montserrat, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.ita-event-site > main { flex: 1; }
+.ita-event-site > header { position: relative; z-index: 20; }
+.ita-event-site > header nav { display: block; font: inherit; }
+.ita-event-site > header img { vertical-align: middle; }
+.ita-event-site > header .fl-menu .fl-has-submenu:not(.fl-active) > .sub-menu { display: none; }
+.ita-event-site > header .fl-menu .fl-has-submenu.fl-active > .sub-menu {
+  display: block;
+  visibility: visible;
+  opacity: 1;
+}
+.ita-event-site > header #ita-main-menu a:focus-visible { outline: 2px solid var(--ita-navy); outline-offset: -2px; }
+.ita-event-site > header #ita-main-menu a[href="/events"] { text-underline-offset: 4px; }
+
+.ita-event-container { width: min(calc(100% - 3rem), 70rem); margin-inline: auto; }
+.ita-events-hero {
+  padding: clamp(2rem, 6vw, 4rem) 0;
+  color: white;
+  background: var(--ita-navy);
+}
+.ita-events-calendar-hero {
+  padding-block: clamp(3rem, 7vw, 6rem);
+  background:
+    linear-gradient(90deg, #082d40ee 0%, #0b3f5699 45%, #0b3f5655 100%),
+    var(--ita-navy) url("/legacy-assets/c6be458a70b7-Truck-Photo-2000.png") center 52% / cover no-repeat;
+}
+.ita-event-site .ita-events-hero h1 {
+  color: white;
+  margin: 0;
+  font-size: clamp(2.3rem, 5.4vw, 4rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+.ita-event-site .ita-events-hero a {
+  display: inline-block;
+  margin-bottom: .85rem;
+  color: white;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.ita-event-content { padding-block: clamp(2rem, 5vw, 3.5rem) clamp(2.5rem, 7vw, 4.5rem); }
+.ita-event-site .ita-event-content h2 {
+  margin: 0 0 1.1rem;
+  color: var(--ita-navy);
+  font-size: clamp(1.55rem, 3.2vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+.ita-event-content p { margin: 0 0 1rem; }
+.ita-calendar-list { display: grid; gap: .75rem; list-style: none; padding: 0; margin: 0 0 1.3rem; }
+.ita-calendar-event, .ita-calendar-empty {
+  border: 1px solid var(--ita-event-line);
+  border-left: 4px solid var(--ita-red);
+  padding: clamp(.9rem, 3vw, 1.35rem);
+  border-radius: .25rem;
+  background: #fff;
+}
+.ita-calendar-event { display: flex; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; }
+.ita-calendar-event time, .ita-event-facts { color: #455b66; font-size: .92rem; font-weight: 600; }
+.ita-event-site .ita-calendar-event h3 { font-size: clamp(1.1rem, 2vw, 1.35rem); font-weight: 700; line-height: 1.3; letter-spacing: -.015em; margin: .3rem 0; }
+.ita-calendar-event h3 a { color: var(--ita-navy); overflow-wrap: anywhere; }
+.ita-calendar-event h3 a:hover { text-decoration: underline; }
+.ita-calendar-event p { color: #455b66; margin: .25rem 0 0; }
+.ita-calendar-empty { background: #f6f8f9; max-width: 48rem; }
+.ita-event-content a.ita-legacy-calendar { color: var(--ita-navy); text-decoration: underline; font-size: .92rem; }
+.ita-event-site :is(a, button).ita-event-cta {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  justify-self: start;
+  min-height: 2.7rem;
+  border: 1px solid var(--ita-navy);
+  border-radius: .22rem;
+  background: var(--ita-navy);
+  color: white;
+  font-family: inherit;
+  font-size: .94rem;
+  font-weight: 700;
+  padding: .58rem 1rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ita-event-site :is(a, button).ita-event-cta:hover { background: #092d3d; }
+.ita-event-site .ita-event-cta:disabled { opacity: .66; cursor: wait; }
+.ita-event-detail { max-width: 51rem; margin-inline: max(1.5rem, calc((100% - 70rem) / 2)); }
+.ita-event-facts p { margin: 0 0 .25rem; }
+.ita-event-detail .event-actions { margin-top: 1.25rem; }
+.ita-event-detail .event-actions a:not(.ita-event-cta) { text-decoration: underline; }
+.ita-event-detail .event-description { margin-top: 1.1rem; }
+.ita-event-detail .event-form { margin-top: 1.3rem; }
+.ita-event-detail .event-form [role="alert"] { color: #951829; }
+.ita-event-detail .event-form input,
+.ita-event-detail .event-form select { min-height: 2.75rem; }
+
+@media (min-width: 992px) {
+  .ita-event-site > header { position: sticky; top: 0; }
+}
+@media (max-width: 768px) {
+  .ita-event-site > header .fl-menu-mobile-toggle[aria-expanded="true"] ~ nav > ul.menu { display: block; }
+}
+@media (max-width: 520px) {
+  .ita-event-container { width: calc(100% - 2rem); }
+  .ita-event-detail { margin-inline: 1rem; }
+  .ita-calendar-event { align-items: flex-start; flex-direction: column; }
+  .ita-events-calendar-hero {
+    background-position: center, 60% center;
+  }
+}
