@@ -1,4 +1,5 @@
 import "server-only";
+import { localDemo } from "../demo";
 import { createNeonAuth } from "@neon/auth/next/server";
 
 export const emailAllowed = (email: string) => process.env.ITA_STAFF_EMAILS?.split(",")
@@ -25,6 +26,7 @@ export function eventAuth() {
 }
 
 export async function staffUser() {
+  if (localDemo()) return { id: "practice-only", email: "practice@example.org" };
   if (!authConfigured()) return null;
   const { data } = await eventAuth().getSession();
   const user = data?.user;

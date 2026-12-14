@@ -3,7 +3,10 @@ import { database } from "../database";
 import { type EditKey, email, isoDate, memberStatuses, oneOf, text, website } from "./fields";
 
 export function companyFields(form: FormData) {
+  const usdot = text(form,"usdot",10) || null;
+  if (usdot && !/^[1-9]\d{0,9}$/.test(usdot)) throw new Error("Invalid USDOT");
   return {
+    usdot, listed: form.get("listed") === "on",
     name: text(form, "name", 180, true), member_number: text(form, "member_number", 60) || null,
     member_type: text(form, "member_type", 80), member_status: oneOf(form, "member_status", memberStatuses),
     renewal_date: isoDate(form, "renewal_date"), email: email(form, "email"), phone: text(form, "phone", 50),
@@ -22,7 +25,7 @@ export function contactFields(form: FormData) {
 
 type CompanyFields = ReturnType<typeof companyFields>;
 type ContactFields = ReturnType<typeof contactFields>;
-export type Company = CompanyFields & EditKey;
+export type Company = CompanyFields & EditKey & { customer_id: string | null };
 export type Contact = ContactFields & EditKey & { company_id: string };
 export type CompanyListItem = Pick<Company, "id" | "name" | "city" | "region" | "member_status" | "member_type" | "member_number"> & { contact_count: number };
 
@@ -32,7 +35,8 @@ export async function findCompanies(search: string, status: string, page: number
   const rows = await sql.query(
     "select c.id,c.name,c.city,c.region,c.member_status,c.member_type,c.member_number, " +
     "(select count(*)::int from public.ita_contacts m where m.company_id=c.id and m.active) as contact_count " +
-    "from public.ita_companies c where ($1='' or c.name ilike $1 or c.city ilike $1 or c.member_number ilike $1 or exists (" +
+    "from public.ita_companies c where ($1='' or c.name ilike $1 or c.city ilike $1 or c.member_number ilike $1 or c.usdot ilike $1 or " +
+    "exists (select from public.ita_company_aliases a where a.company_id=c.id and a.name ilike $1) or exists (" +
     "select 1 from public.ita_contacts m where m.company_id=c.id and (m.first_name || ' ' || m.last_name ilike $1 or m.email ilike $1))) " +
     "and ($2='' or c.member_status=$2) order by lower(c.name),c.id limit 26 offset $3",
     [term, status, (page - 1) * 25],
@@ -57,15 +61,15 @@ export async function saveCompany(fields: CompanyFields, actor: string, key: Edi
   const sql = database();
   const values = [
     fields.name, fields.member_number, fields.member_type, fields.member_status, fields.renewal_date, fields.email,
-    fields.phone, fields.website, fields.street, fields.city, fields.region, fields.postal_code, fields.notes, actor,
+    fields.phone, fields.website, fields.street, fields.city, fields.region, fields.postal_code, fields.notes, actor, fields.usdot, fields.listed,
   ];
   const rows = (key ? await sql.query(
     "update public.ita_companies set name=$1,member_number=$2,member_type=$3,member_status=$4,renewal_date=$5,email=$6,phone=$7," +
-    "website=$8,street=$9,city=$10,region=$11,postal_code=$12,notes=$13,updated_by=$14,updated_at=now(),revision=revision+1 " +
-    "where id=$15 and revision=$16 returning id", [...values, key.id, key.revision],
+    "website=$8,street=$9,city=$10,region=$11,postal_code=$12,notes=$13,updated_by=$14,usdot=$15,listed=$16,updated_at=now(),revision=revision+1 " +
+    "where id=$17 and revision=$18 returning id", [...values, key.id, key.revision],
   ) : await sql.query(
-    "insert into public.ita_companies (name,member_number,member_type,member_status,renewal_date,email,phone,website,street,city,region,postal_code,notes,updated_by) " +
-    "values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) returning id", values,
+    "insert into public.ita_companies (name,member_number,member_type,member_status,renewal_date,email,phone,website,street,city,region,postal_code,notes,updated_by,usdot,listed) " +
+    "values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) returning id", values,
   )) as { id: string }[];
   return rows[0]?.id ?? null;
 }

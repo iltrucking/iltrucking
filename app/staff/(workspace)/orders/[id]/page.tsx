@@ -1,0 +1,64 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { database } from "../../../../../src/database";
+import { previewInvoice } from "../../../../../src/accounting/preview";
+import { isUuid } from "../../../../../src/staff/fields";
+import { requireStaff } from "../../../../../src/staff/guard";
+import { orderById, orderLines, usd } from "../../../../../src/staff/orders";
+import { Back, Notice, PageHeader, Panel } from "../../components";
+import { cancelOrderAction } from "../../mutations";
+
+export default async function OrderDetail({ params,searchParams }: {
+  params: Promise<{id:string}>; searchParams:Promise<{notice?:string}>;
+}) {
+  await requireStaff();
+  const {id} = await params;
+  if (!isUuid(id)) notFound();
+  const [order,lines,[catalog]] = await Promise.all([orderById(id),orderLines(id),database().query("select realm from public.ita_qbo_catalog",[])]);
+  if (!order) notFound();
+  const preview = previewInvoice(order,lines,catalog?.realm ?? "");
+  return <>
+    <Back href="/staff/orders">Orders</Back>
+    <PageHeader title={"Order #"+id.slice(0,8).toUpperCase()} description={order.title+" · "+order.created}
+      actions={<Link className="workspace-button" href={"/staff/events/"+order.event_id+"/registrations"}>Event roster</Link>} />
+    <Notice code={(await searchParams).notice} />
+    <Panel>
+      <div className="review-header"><div>
+        <span className="staff-overline">{order.cancelled_at?"Cancelled":order.payment==="free"?"Free order":"Practice payment"}</span>
+        <h2>{order.name || order.submitted_name}</h2>
+        <p className="workspace-note">Entered as {order.submitted_name} · {order.city}, {order.region}</p>
+      </div>
+      {order.company_id ? <Link href={"/staff/crm/"+order.company_id}>Company details</Link> :
+        !order.cancelled_at && <Link href={"/staff/review?order="+id}>Review company</Link>}</div>
+      <div className="review-details"><div><small>Purchaser</small>{order.purchaser_name} · {order.purchaser_email}</div>
+        <div><small>Billing email</small>{order.billing_email}</div>
+      </div>
+    </Panel>
+    <Panel title="Order items">
+      <div className="workspace-table-wrap"><table className="workspace-table">
+        <thead><tr><th>Registration</th><th>Product / service</th><th>Income account</th><th>Seats</th><th>Units</th><th>Price</th><th>Amount</th></tr></thead>
+        <tbody>{lines.map((line,i)=><tr key={i}>
+          <th scope="row">{line.booked_name}</th><td>{line.item ?? "—"}</td><td>{line.income ?? "—"}</td>
+          <td>{line.units*line.seats_per_unit}</td><td>{line.units}</td>
+          <td>{usd(line.unit_price_cents)}</td><td>{usd(line.units*line.unit_price_cents)}</td>
+        </tr>)}</tbody>
+        <tfoot><tr><th colSpan={6}>Order total</th><th>{usd(order.total_cents)}</th></tr></tfoot>
+      </table></div>
+    </Panel>
+    <Panel title="QuickBooks invoice preview">
+      <p className="workspace-help">Local preview only. No invoice or payment has been sent to QuickBooks.</p>
+      {preview.reason ? <p className="workspace-subsection">{preview.reason}</p> : <details>
+        <summary>{order.customer_name} · {usd(preview.prepared!.subtotalCents)} · View invoice data</summary>
+        <pre style={{overflow:"auto"}}>{JSON.stringify(JSON.parse(preview.prepared!.body),null,2)}</pre>
+      </details>}
+    </Panel>
+    {!order.cancelled_at && <details>
+      <summary>Cancel registration</summary>
+      <form className="workspace-form" action={cancelOrderAction}>
+        <input type="hidden" name="order_id" value={id}/>
+        <label className="workspace-check"><input type="checkbox" name="verified" required />Release all seats and items for this order</label>
+        <div><button className="workspace-button">Cancel order</button></div>
+      </form>
+    </details>}
+  </>;
+}

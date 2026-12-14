@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { eventDate } from "../../../../src/events/model";
 import { publicRegistrationOffers } from "../../../../src/events/registration";
 import { publishedEvent } from "../../../../src/events/storage";
-import { EventHero } from "../../event-hero";
+import { localDemo } from "../../../../src/demo";
 import { submitRegistration } from "./actions";
 import { RegistrationForm } from "./form";
 
@@ -17,14 +17,14 @@ export default async function Register({ params }: { params: Promise<{ slug: str
   if (event.external_registration_url) redirect(event.external_registration_url);
   const offers = await publicRegistrationOffers(slug);
   return <>
-    <EventHero title={"Register for " + event.title}>
-      <Link href={"/events/" + event.slug}>Back to event details</Link>
-    </EventHero>
-    <section className="ita-event-container ita-event-content ita-event-detail" aria-label="Registration">
-      <p className="ita-event-facts"><time dateTime={event.start_date}>{eventDate(event)}</time></p>
+    <section className="booking-page" aria-label="Registration"><div className="ita-event-container">
+      <Link href={"/events/" + event.slug}>← Event details</Link>
+      {localDemo() && <span className="guest-practice">Practice event · Fictional data only</span>}
+      <h1>{event.title}</h1>
+      <p className="ita-event-facts"><time dateTime={event.start_date}>{eventDate(event)}</time>{event.city && " · " + event.city}</p>
       {offers.length ?
-        <RegistrationForm offers={offers} action={submitRegistration.bind(null, slug, randomUUID())} /> :
+        <RegistrationForm practice={localDemo()} offers={offers} action={submitRegistration.bind(null, slug, randomUUID())} /> :
         <p>Online registration is currently unavailable for this event.</p>}
-    </section>
+    </div></section>
   </>;
 }

@@ -3,6 +3,8 @@ import legacy from "./src/legacy/manifest.json";
 
 const config: NextConfig = {
   agentRules: false,
+  devIndicators: false,
+  serverExternalPackages: ["@electric-sql/pglite"],
   experimental: { agentUpgrade: false },
   outputFileTracingIncludes: {
     "/events{,/**}": ["./public" + legacy.routes["/"]],

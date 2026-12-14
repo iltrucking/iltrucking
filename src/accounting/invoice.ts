@@ -31,7 +31,7 @@ type Billing = {
 export type EventOrder = {
   id: string;
   billing: Billing;
-  lines: readonly { category: SaleCategory; quantity: number }[];
+  lines: readonly { category: SaleCategory; quantity: number; itemId?: string; unitPriceCents?: number; incomeAccountId?: string }[];
 };
 export type EventItemMappings = Partial<Record<SaleCategory, string>>;
 
@@ -76,22 +76,24 @@ export function prepareEventInvoice(order: EventOrder, mappings: EventItemMappin
   }
   const customer = resolveBillingCustomer(order.billing, catalog.customers);
 
-  const lines = order.lines.map(({ category, quantity }) => {
+  const lines = order.lines.map(({ category, quantity, itemId, incomeAccountId, unitPriceCents }) => {
     if (!Number.isSafeInteger(quantity) || quantity <= 0) {
       throw new Error("Line quantities must be positive whole numbers.");
     }
-    const item = catalog.items.find((entry) => entry.id === mappings[category]);
-    if (!item?.active || !catalog.accounts.some((account) => account.id === item.incomeAccountId && account.active)) {
+    const item = catalog.items.find((entry) => entry.id === (itemId ?? mappings[category]));
+    if (!item?.active || (incomeAccountId !== undefined && item.incomeAccountId !== incomeAccountId) || !catalog.accounts.some((account) => account.id === item.incomeAccountId && account.active)) {
       throw new Error(`The ${category} mapping needs an active QuickBooks item and income account.`);
     }
 
+    const rate = unitPriceCents ?? item.defaultRateCents;
+    dollars(rate);
     return {
       category,
       itemId: item.id,
       incomeAccountId: item.incomeAccountId,
       quantity,
-      unitPriceCents: item.defaultRateCents,
-      amountCents: quantity * item.defaultRateCents,
+      unitPriceCents: rate,
+      amountCents: quantity * rate,
     };
   });
 

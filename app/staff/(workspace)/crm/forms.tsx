@@ -8,6 +8,7 @@ export function CompanyForm({ company }: { company?: Company }) {
     <RecordKey record={company} />
     <label>Company name<input name="name" defaultValue={company?.name} maxLength={180} required /></label>
     <div className="workspace-grid">
+      <label>USDOT number<input name="usdot" maxLength={10} inputMode="numeric" pattern="[1-9][0-9]{0,9}" defaultValue={company?.usdot ?? ""} /></label>
       <label>Member number<input name="member_number" defaultValue={company?.member_number ?? ""} maxLength={60} /></label>
       <label>Membership type<input name="member_type" defaultValue={company?.member_type} maxLength={80} /></label>
       <label>Status<select name="member_status" defaultValue={company?.member_status ?? "prospect"}>
@@ -22,6 +23,8 @@ export function CompanyForm({ company }: { company?: Company }) {
       <label>State or region<input name="region" defaultValue={company?.region} maxLength={80} /></label>
       <label>Postal code<input name="postal_code" defaultValue={company?.postal_code} maxLength={30} /></label>
     </div>
+    <label className="workspace-check"><input name="listed" type="checkbox" defaultChecked={company?.listed ?? false} />
+      Show this company’s name, city and state in public registration search</label>
     <label>Internal notes<textarea name="notes" defaultValue={company?.notes} maxLength={6000} rows={4} /></label>
     <div className="workspace-actions"><button className="workspace-button">{company ? "Save company" : "Add company"}</button></div>
   </form>;

@@ -22,7 +22,7 @@ async function showPublishedEvents() {
     }
     if (!list.childElementCount) return;
     target.append(list);
-    legacyWidget.style.display = "none";
+    // Keep the external calendar visible while only some events use ITA registration.
     target.hidden = false;
   } catch {
     // The existing widget continues to show the GrowthZone event calendar.

@@ -14,12 +14,12 @@ export default async function CRM({ searchParams }: { searchParams: Promise<{ q?
   const { rows, next } = await findCompanies(q, status, page);
   const pageHref = (number: number) => "/staff/crm?" + new URLSearchParams({ q, status, page: String(number) });
   return <>
-    <PageHeader title="CRM" description="Find companies and contacts, maintain membership status, and review registrations." />
+    <PageHeader title="CRM" description="Find companies and contacts, maintain membership status, and review registrations." actions={<Link className="workspace-button" href="/staff/review">Review guest companies</Link>} />
     <Notice code={params.notice} />
     <details open={params.create === "1" || Boolean(params.notice)}><summary>Add a company</summary><CompanyForm /></details>
     <Panel>
       <form className="workspace-form workspace-filter" method="get" action="/staff/crm">
-        <label>Find company or contact<input name="q" defaultValue={q} placeholder="Name, email, city, or member number" maxLength={160} /></label>
+        <label>Find company or contact<input name="q" defaultValue={q} placeholder="Name, alias, email, USDOT or member number" maxLength={160} /></label>
         <label>Membership status<select name="status" defaultValue={status}>
           <option value="">All statuses</option>
           {memberStatuses.map((value) => <option value={value} key={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}

@@ -7,12 +7,14 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "demo": "ITA_LOCAL_DEMO=1 next dev --webpack --hostname 127.0.0.1",
     "dev": "next dev",
     "prebuild": "node scripts/prepare-event-db.mjs",
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test src/accounting/*.test.ts src/events/*.test.ts src/staff/*.test.ts",
+    "qbo:catalog": "node --env-file-if-exists=.env.local scripts/refresh-sandbox.mjs",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/prepare-event-db.mjs --apply",
     "legacy:capture": "node --use-env-proxy scripts/capture-legacy-site.mjs",
     "check": "npm run typecheck && npm test && npm run build"

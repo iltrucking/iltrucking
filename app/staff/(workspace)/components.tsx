@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 
 const notices: Record<string, string> = {
   saved: "Changes saved.",
+  linked: "Company verified. The registration and all its items are linked in the CRM.",
+  cancelled: "Order cancelled. Seats and inventory are available again.",
+  mapped: "Sandbox customer linked locally. QuickBooks was not changed.",
   "draft-saved": "Draft saved.",
   published: "Page published.",
   invalid: "Check the required fields, dates, and links.",

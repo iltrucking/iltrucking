@@ -126,3 +126,50 @@ html:has(.ita-event-site) { font-size: 100%; }
     background-position: center, 60% center;
   }
 }
+
+.ita-event-site:has(.booking-page) > header [data-node="3snc9vxpmhye"] { display: none !important; }
+.ita-event-site:has(.booking-page) > header { position: relative; }
+.booking-page { background: #f3f6f8; padding: 2rem 0 4rem; font: 16px/1.45 system-ui,sans-serif; }
+.booking-page .ita-event-container { max-width: 1040px; }
+.booking-page .ita-event-container > a { color: var(--ita-navy); font-weight: 600; font-size: .9rem; }
+.ita-event-site .booking-page h1 { font-size: clamp(1.8rem,4vw,2.55rem); letter-spacing: -.035em; font-weight: 800; color: var(--ita-navy); margin: .8rem 0 .25rem; line-height: 1.15; }
+.booking-page .ita-event-facts { margin-bottom: 1.6rem; }
+.ita-event-site .ita-booking { grid-template-columns: minmax(0,1.8fr) minmax(18rem,1fr); gap: 1.35rem; align-items: start; }
+.booking-sections { display: grid; gap: 1.25rem; min-width: 0; }
+.booking-card { display:grid; gap: .95rem; min-width:0; padding: clamp(1rem,2.6vw,1.55rem); border: 1px solid #d9e2e6; border-radius: 12px; background:white; box-shadow:0 2px 5px #13374707; }
+.ita-event-site .booking-card h2 { display:flex; gap:.7rem; align-items:center; margin:0; color:var(--ita-navy); font:700 1.28rem/1.3 system-ui,sans-serif; letter-spacing:-.025em; }
+.booking-card h2 > span { display:grid; place-items:center; font-size:.87rem; color:white; background:var(--ita-navy); border-radius:50%; width:1.65rem; height:1.65rem; }
+.booking-card p,.booking-card small { font-size:.9rem; font-weight:400; color:#516670; display:block; line-height:1.45; margin:0; }
+.booking-card label { font-size:.94rem; color:#142f40; margin:0; font-weight:650; }
+.ita-event-site .booking-card :is(input:not([type=hidden]),textarea) { width:100%; font:400 1rem/1.4 system-ui,sans-serif; color:#143147; border:1px solid #a8bbc5; border-radius:6px; box-shadow:none; background:white; padding:.65rem; min-height:44px; margin:0; }
+.booking-offer,.booking-cart > div > div { display:flex; align-items:center; justify-content:space-between; gap:.85rem; overflow-wrap:anywhere; }
+.booking-offer { padding-top:.95rem; border-top:1px solid #e0e6eb; }
+.booking-offer label { margin-bottom:.2rem; font-size:1rem; }
+.booking-offer small { font-size:.83rem; }
+.booking-stepper { display:flex; border:1px solid #b4c5ce; border-radius:7px; overflow:hidden; flex:none; }
+.ita-event-site .booking-stepper button { border:0; border-radius:0; background:#f2f7fa; font:500 1.3rem system-ui; color:var(--ita-navy); width:39px; min-height:42px; padding:0; cursor:pointer; }
+.ita-event-site .booking-stepper button:disabled { color:#85949b; cursor:default; }
+.ita-event-site .booking-stepper button:hover:not(:disabled) { background:#dfeef6; }
+.ita-event-site .booking-card .booking-stepper input[type=number] { width:39px; padding:0; font-weight:700; text-align:center; appearance:textfield; border:none; }
+.booking-stepper input::-webkit-inner-spin-button { appearance:none; }
+.booking-stepper :focus-visible { outline-offset:-3px; }
+.ita-event-site .booking-cart { position:sticky; top:1.3rem; align-content:start; border-top:4px solid var(--ita-navy); font-size:.92rem; font-variant-numeric:tabular-nums; }
+.booking-cart > div > div { padding:.44rem 0; }
+.booking-cart > div .booking-total { margin-top:1rem; padding-top:.85rem; font-size:1.25rem; border-top:1px solid #c8d7df; }
+.booking-card .booking-test { padding:.75rem; background:#fcf3df; color:#644819; font-size:.85rem; border-radius:6px; }
+.booking-cart [role=alert] { color:#a11c34; }
+.ita-event-site .booking-cart .ita-event-cta { width:100%; border-radius:7px; }
+.ita-event-site .booking-cart .ita-event-cta:disabled { cursor:default; opacity:.55; }
+.company-picker { position:relative; display:grid; gap:.3rem; }
+.company-picker ul { position:absolute; top:100%; left:0; right:0; z-index:4; padding:0; margin:.12rem 0 0; background:white; border:1px solid #99aeb8; border-radius:6px; box-shadow:0 8px 24px #1f343c22; }
+.company-picker li { list-style:none; padding:.67rem; border-bottom:1px solid #e5eaed; overflow-wrap:anywhere; cursor:pointer; }
+.company-picker li:hover,.company-picker li[aria-selected=true] { background:#e4f2f8; }
+.company-picker li:last-child { color:var(--ita-navy); font-size:.95rem; }
+@media (max-width: 760px) {
+  .ita-event-site .ita-booking { grid-template-columns: minmax(0,1fr); }
+  .ita-event-site .booking-cart { position:static; }
+  .booking-offer { gap:.45rem; }
+  .booking-page .event-grid-form { grid-template-columns:minmax(0,1fr); }
+}
+.guest-practice { display:inline-block; margin-left:.85rem; padding:.2rem .55rem; color:#69490d; background:#fceccb; border-radius:4px; font-size:.8rem; font-weight:650; }
+@media(max-width:480px) { .guest-practice { display:table; margin:.45rem 0; } }

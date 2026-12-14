@@ -12,7 +12,7 @@ function RequestKey() {
   return <input type="hidden" name="request_id" value={randomUUID()} />;
 }
 
-export function OfferForm({ event, offer }: { event: string; offer?: Offer }) {
+export function OfferForm({ event, offer, items }: { event: string; offer?: Offer; items: {id:string;name:string;income_name:string}[] }) {
   return <form className="workspace-form" action={saveOfferAction}>
     <EventKey event={event} />
     <RecordKey record={offer} />
@@ -25,6 +25,13 @@ export function OfferForm({ event, offer }: { event: string; offer?: Offer }) {
       <label>Units available<input name="unit_limit" type="number" min={1} max={100000} defaultValue={offer?.unit_limit ?? undefined} placeholder="Unlimited" /></label>
       <label>Price per unit (USD)<input name="price" inputMode="decimal" maxLength={12} defaultValue={offer?.price_cents == null ? "" : (offer.price_cents / 100).toFixed(2)} /></label>
     </div>
+    <label>QuickBooks product / service and income account
+      <select name="item_id" defaultValue={offer?.item_id ?? ""}>
+        <option value="">Unmapped</option>
+        {items.map(item=><option key={item.id} value={item.id}>{item.name} → {item.income_name}</option>)}
+      </select>
+      <span className="workspace-help">Use an existing sandbox item. Enter 0 for a free option. A blank price keeps the option off the public form. Live payment is disconnected.</span>
+    </label>
     <label className="workspace-check"><input name="active" type="checkbox" defaultChecked={offer?.active ?? true} /> Available for new bookings</label>
     <div className="workspace-actions"><button className="workspace-button">{offer ? "Save registration type" : "Add registration type"}</button></div>
   </form>;
@@ -49,8 +56,8 @@ export function RegistrationForm({ event, registration, offers, affiliations }: 
       <label>Status<select name="status" defaultValue={registration?.status ?? "confirmed"}>
         {registrationStatuses.map((status) => <option key={status} value={status}>{status[0].toUpperCase() + status.slice(1)}</option>)}
       </select></label>
-      <label>Company or contact<select name="affiliation" defaultValue={selected}>
-        <option value="">Guest or no CRM record</option>
+      <label>Company or contact<select name="affiliation" required defaultValue={selected}>
+        <option value="">Choose a company or contact</option>
         {selected && !affiliations.some((item) => affiliateKey(item) === selected) &&
           <option value={selected}>{registration?.company_name || "Previous association"} · Inactive contact</option>}
         {affiliations.map((item) => <option key={affiliateKey(item)} value={affiliateKey(item)}>
