@@ -814,35 +814,6 @@
 .workspace .compare-row:first-child strong {
   font-variant-numeric: tabular-nums;
 }
-.workspace .lead-overview {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  margin-bottom: 20px;
-  padding: 23px;
-}
-.workspace .lead-overview .pair {
-  border-left: 1px solid var(--line);
-  padding-left: 24px;
-}
-.workspace .lead-overview .pair:first-child {
-  border: 0;
-  padding: 0;
-}
-.workspace .lead-overview strong {
-  font-weight: 490;
-  color: var(--muted);
-}
-.workspace .lead-overview small {
-  font: 685 25px var(--display);
-  letter-spacing: -0.04em;
-  color: var(--ink);
-}
-.workspace .lead-overview {
-  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
-  margin-bottom: 25px;
-  padding: 24px 25px;
-}
 .workspace .lead-board {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1270,13 +1241,6 @@
   .workspace .inspector .exhibitor .pair strong {
     font-size: 14px;
   }
-  .workspace .lead-overview {
-    grid-template-columns: 1fr 1fr;
-  }
-  .workspace .lead-overview .pair:nth-child(odd) {
-    padding-left: 0;
-    border: 0;
-  }
   .workspace .type-line {
     font-size: 9px;
     letter-spacing: 0.07em;
@@ -1587,9 +1551,6 @@
   .workspace .compare-row small {
     font-size: 11px;
   }
-  .workspace .lead-overview {
-    padding: 17px;
-  }
 }
 @media (max-width: 380px) {
   .workspace .seg .lucide {
@@ -1640,12 +1601,6 @@
   }
 }
 @media (max-width: 1270px) {
-  .workspace .lead-overview {
-    padding: 19px 17px;
-  }
-  .workspace .lead-overview .pair {
-    padding-left: 14px;
-  }
   .workspace .lead-board {
     gap: 13px;
   }
@@ -1664,24 +1619,11 @@
   .workspace .prospect-contact {
     font-size: 11px;
   }
-  .workspace .lead-overview strong {
-    font-size: 12px;
-  }
-  .workspace .lead-overview small {
-    font-size: 22px;
-  }
 }
 @media (max-width: 1020px) {
   .workspace .lead-board {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
-  }
-  .workspace .lead-overview {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .workspace .lead-overview .pair:nth-child(3) {
-    border-left: 1px solid var(--line);
-    padding-left: 14px;
   }
   .workspace .prospect-name {
     min-height: 48px;
@@ -1693,22 +1635,9 @@
     padding: 16px 15px 0;
   }
 }
-@media (max-width: 760px) {
-  .workspace .lead-overview {
-    grid-template-columns: 1fr 1fr;
-    gap: 15px;
-  }
-  .workspace .lead-overview .pair:nth-child(3) {
-    padding-left: 0;
-    border: 0;
-  }
-}
 @media (max-width: 560px) {
   .workspace .lead-board {
     grid-template-columns: 1fr;
-  }
-  .workspace .lead-overview {
-    margin-bottom: 18px;
   }
   .workspace .prospect-name {
     min-height: 38px;

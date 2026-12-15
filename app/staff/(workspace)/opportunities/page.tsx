@@ -1,136 +1,172 @@
 import Link from "next/link";
-import { requireStaff } from "../../../../src/staff/guard";
-import { opportunities, stages, usd } from "../../../../src/staff/orders";
-import { Empty, Notice, PageHeader } from "../components";
-import { FollowUp } from "./follow-up";
 import {
+  Building2,
+  CalendarClock,
   CircleDashed,
   CircleDot,
   CircleFadingArrowUp,
   Clock4,
   CircleCheck,
-  CalendarClock,
   Columns3,
   List,
+  MessageCirclePlus,
+  Ticket,
+  Upload,
 } from "lucide-react";
+import { requireStaff } from "../../../../src/staff/guard";
+import { companyActivity } from "../../../../src/staff/crm";
+import { opportunities, usd } from "../../../../src/staff/orders";
+import {
+  stages,
+  opportunityFilters,
+  filterOpportunities,
+  type OpportunityFilter,
+} from "../../../../src/staff/opportunities";
+import { ActivityHistory } from "../crm/activity";
+import { Empty, Notice, PageHeader } from "../components";
+import { Editor, EditorActions } from "../editor";
+import { createProspectAction } from "../mutations";
+import { OpportunityFilters } from "./filters";
+import { FollowUp, CompanyStamp } from "./follow-up";
+import "./opportunities.css";
+
+const metrics = [
+  ["", "Prospects", Building2, "blue"],
+  ["New", "New prospects", MessageCirclePlus, "purple"],
+  ["Due", "Follow-ups due", CalendarClock, "amber"],
+  ["Guests", "Event guests", Ticket, "teal"],
+] as const;
 
 export default async function Opportunities({
   searchParams,
 }: {
-  searchParams: Promise<{
-    q?: string;
-    stage?: string;
-    page?: string;
-    view?: string;
-    notice?: string;
-  }>;
+  searchParams: Promise<{ q?: string; stage?: string; page?: string; view?: string; notice?: string }>;
 }) {
   await requireStaff();
   const params = await searchParams;
-  const q = typeof params.q === "string" ? params.q.trim().slice(0, 120) : "";
-  const stage = [...stages, "Due", "Returning", "Lapsed"].find((s) => s === params.stage) ?? "";
-  const page = /^\d{1,5}$/.test(params.page ?? "") ? Math.max(1, Number(params.page)) : 1;
+  const q = typeof params.q === "string" ? params.q.trim().slice(0, 160) : "";
+  const stage = opportunityFilters.find((s) => s === params.stage) ?? "";
   const all = await opportunities();
-  const rows = all.filter(
-    (c) =>
-      (!stage ||
-        (stage === "Due"
-          ? c.due
-          : stage === "Returning"
-            ? c.events > 1
-            : stage === "Lapsed"
-              ? c.member_status === "lapsed"
-              : c.follow_up === stage)) &&
-      [c.name, c.city, c.email, c.buyer, c.last_event].join(" ").toLowerCase().includes(q.toLowerCase()),
-  );
-  const view = params.view === "list" ? "list" : "board";
-  const href = (v: string, p = 1, filter = stage) =>
-    "/staff/opportunities?" + new URLSearchParams({ q, stage: filter, view: v, page: String(p) });
-  const pageHref = (p: number) => href(view, p);
+  const rows = filterOpportunities(all, stage, q);
+  const pageCount = Math.max(1, Math.ceil(rows.length / 25));
+  const page = /^\d{1,5}$/.test(params.page ?? "") ? Math.min(pageCount, Math.max(1, Number(params.page))) : 1;
+  const view = params.view === "board" ? "board" : "list";
+  const href = (v: string, p = 1, filter: OpportunityFilter = stage, term = q) =>
+    "/staff/opportunities?" + new URLSearchParams({ q: term, stage: filter, view: v, page: String(p) });
   const visible = rows.slice((page - 1) * 25, page * 25);
+  const activity = await companyActivity(
+    visible.map((c) => c.id),
+    5,
+  );
   const returnQuery = new URLSearchParams({ q, stage, view, page: String(page) }).toString();
   const editor = (c: (typeof rows)[number]) => (
     <FollowUp
-      key={c.id}
+      key={c.id + ":" + c.revision}
       board={view === "board"}
       company={c}
       amount={usd(c.value_cents)}
-      stages={stages}
       returnQuery={returnQuery}
-    />
+    >
+      {activity.has(c.id) && <ActivityHistory rows={activity.get(c.id)!} />}
+    </FollowUp>
   );
   return (
     <>
       <PageHeader
-        title="Membership opportunities"
-        description="Non-members with confirmed bookings. Select a company to plan your next conversation."
+        title="Prospect hub"
+        description="Companies marked Prospect in the CRM appear here automatically."
         actions={
-          <div className="seg">
-            {(["board", "list"] as const).map((v) => (
-              <Link
-                key={v}
-                href={href(v)}
-                className={view === v ? "on" : ""}
-                aria-current={view === v ? "page" : undefined}
-              >
-                {v === "board" ? (
-                  <>
-                    <Columns3 size={15} /> Board
-                  </>
-                ) : (
-                  <>
-                    <List size={15} /> List
-                  </>
-                )}
-              </Link>
-            ))}
-          </div>
+          <>
+            <Link className="workspace-button workspace-secondary" href="/staff/crm/import">
+              <Upload size={15} /> Import CSV
+            </Link>
+            <Editor action="add" title="Add prospect" subtitle="Create a private company record in the CRM.">
+              <form className="workspace-form" action={createProspectAction}>
+                <label>
+                  Company name
+                  <input name="name" maxLength={180} required />
+                </label>
+                <div className="workspace-grid">
+                  <label>
+                    Company email
+                    <input name="email" type="email" maxLength={254} />
+                  </label>
+                  <label>
+                    Phone
+                    <input name="phone" type="tel" maxLength={50} />
+                  </label>
+                  <label>
+                    City
+                    <input name="city" maxLength={120} />
+                  </label>
+                  <label>
+                    State
+                    <input name="region" maxLength={80} />
+                  </label>
+                </div>
+                <label>
+                  Internal notes
+                  <textarea name="notes" maxLength={6000} rows={3} />
+                </label>
+                <p className="workspace-note">
+                  Already in the CRM? <Link href="/staff/crm">Find the company</Link> and change its status to
+                  Prospect.
+                </p>
+                <EditorActions>Add prospect</EditorActions>
+              </form>
+            </Editor>
+          </>
         }
       />
-      <Notice code={params.notice} />
-      <section className="lead-overview panel">
-        <Link className="pair" href={href(view, 1, "")}>
-          <strong>Companies</strong>
-          <small>{all.length}</small>
-        </Link>
-        <Link className="pair" href={href(view, 1, "Returning")}>
-          <strong>Repeat guests</strong>
-          <small>{all.filter((c) => c.events > 1).length}</small>
-        </Link>
-        <Link className="pair" href={href(view, 1, "Lapsed")}>
-          <strong>Lapsed members</strong>
-          <small>{all.filter((c) => c.member_status === "lapsed").length}</small>
-        </Link>
-        <div className="pair">
-          <strong>Booked value</strong>
-          <small>{usd(all.reduce((sum, c) => sum + Number(c.value_cents), 0))}</small>
+      <Notice
+        code={params.notice}
+        messages={{
+          created: "Prospect added to Companies.",
+          duplicate: "A company already uses that name or alias. Find it in Companies to update its status.",
+        }}
+      />
+      <nav className="hub-metrics" aria-label="Opportunity shortcuts">
+        {metrics.map(([filter, label, Icon, color]) => (
+          <Link key={filter} href={href(view, 1, filter, "")} aria-current={stage === filter ? "true" : undefined}>
+            <span className={"tag " + color}>
+              <Icon size={19} />
+            </span>
+            <span>
+              {label}
+              <strong>{filterOpportunities(all, filter, "").length.toLocaleString("en-US")}</strong>
+            </span>
+          </Link>
+        ))}
+      </nav>
+      <div className="hub-toolbar">
+        <OpportunityFilters view={view} q={q} stage={stage} stages={stages} />
+        <div className="seg">
+          {(["list", "board"] as const).map((v) => (
+            <Link
+              key={v}
+              href={href(v, page)}
+              className={view === v ? "on" : ""}
+              aria-current={view === v ? "page" : undefined}
+            >
+              {v === "board" ? (
+                <>
+                  <Columns3 size={15} /> Board
+                </>
+              ) : (
+                <>
+                  <List size={15} /> List
+                </>
+              )}
+            </Link>
+          ))}
         </div>
-        <Link className="due-link" href={href(view, 1, "Due")}>
-          <CalendarClock size={16} />
-          {all.filter((c) => c.due).length} due
-        </Link>
-      </section>
-      <form key={stage + ":" + q} method="get" className="workspace-form workspace-filter">
-        <input type="hidden" name="view" value={view} />
-        <label>
-          Find prospects
-          <input name="q" defaultValue={q} placeholder="Company, city, buyer or last event" maxLength={120} />
-        </label>
-        <label>
-          Filter
-          <select name="stage" defaultValue={stage}>
-            <option value="">All prospects</option>
-            {[...stages, "Returning", "Lapsed", "Due"].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        <button className="workspace-button">Apply</button>
-        {(stage || q) && <Link href={"/staff/opportunities?view=" + view}>Clear</Link>}
-      </form>
-      <div className="workspace-counts">
-        <strong>{rows.length} companies</strong>
+      </div>
+      <div className="workspace-counts" aria-live="polite">
+        <strong>
+          {rows.length} {rows.length === 1 ? "company" : "companies"}
+        </strong>
         <span>{usd(rows.reduce((sum, r) => sum + Number(r.value_cents), 0))} in bookings</span>
+        <Link href={href(view, 1, "Attended", "")}>Attended 2+ events</Link>
         <Link href="/staff/review">Review guest companies</Link>
       </div>
       {view === "board" && !!visible.length && (
@@ -153,15 +189,14 @@ export default async function Opportunities({
         </div>
       )}
       {view === "list" && !!visible.length && (
-        <div className="workspace-panel workspace-table-wrap">
+        <div className="workspace-panel workspace-table-wrap hub-list">
           <table className="workspace-table opportunity-table">
             <thead>
               <tr>
                 <th>Company</th>
-                <th>Latest buyer</th>
-                <th>Events booked</th>
-                <th>Attended</th>
-                <th>Booked value</th>
+                <th>Contact</th>
+                <th>Event activity</th>
+                <th>Stage</th>
                 <th>Follow-up</th>
               </tr>
             </thead>
@@ -169,26 +204,55 @@ export default async function Opportunities({
               {visible.map((r) => (
                 <tr key={r.id}>
                   <th scope="row">
-                    <Link href={"/staff/crm/" + r.id}>{r.name}</Link>
-                    <div className="workspace-status workspace-note">
-                      {r.member_status} · {r.city}
+                    <div className="prospect-name">
+                      <CompanyStamp company={r} />
+                      <div>
+                        <Link href={"/staff/crm/" + r.id}>{r.name}</Link>
+                        <div className="workspace-status workspace-note">
+                          {[r.member_status, [r.city, r.region].filter(Boolean).join(", ")]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </div>
+                      </div>
                     </div>
                   </th>
                   <td>
-                    {r.buyer}
-                    <div className="workspace-note">{r.email}</div>
+                    {r.contact ||
+                      (!r.email && !r.phone ? <span className="workspace-note">No contact yet</span> : null)}
+                    {r.email && (
+                      <div className="workspace-note">
+                        <a href={"mailto:" + r.email}>{r.email}</a>
+                      </div>
+                    )}
+                    {r.phone && (
+                      <div className="workspace-note">
+                        <a href={"tel:" + r.phone}>{r.phone}</a>
+                      </div>
+                    )}
                   </td>
                   <td>
-                    <strong>{r.events}</strong>
-                    <div className="workspace-note">{r.last_event}</div>
+                    {r.events ? (
+                      <>
+                        <strong>
+                          {r.events} booked · {r.attended} attended
+                        </strong>
+                        <div className="workspace-note">
+                          {usd(r.value_cents)} · {r.last_event}
+                        </div>
+                      </>
+                    ) : (
+                      <span className="workspace-note">No bookings yet</span>
+                    )}
                   </td>
                   <td>
-                    {r.attended}
-                    <div className="workspace-note">by check-in</div>
-                  </td>
-                  <td>
-                    <strong>{usd(r.value_cents)}</strong>
-                    <div className="workspace-note">{r.seats} seats</div>
+                    <span
+                      className={
+                        "tag " +
+                        ["blue", "purple", "teal", "amber", ""][stages.findIndex((s) => s === r.follow_up)]
+                      }
+                    >
+                      {r.follow_up}
+                    </span>
                   </td>
                   <td>{editor(r)}</td>
                 </tr>
@@ -199,15 +263,24 @@ export default async function Opportunities({
       )}
       {!visible.length && (
         <Empty>
-          There are no matching non-member bookings. Link guest orders in Company review to include them here.
+          {q || stage ? (
+            <>
+              No companies match these filters. <Link href="/staff/opportunities">Show all prospects</Link>
+            </>
+          ) : (
+            "No prospects yet. Add a prospect or change an existing company’s status to Prospect."
+          )}
         </Empty>
       )}
-      <div className="workspace-actions">
-        {page > 1 && <Link href={pageHref(page - 1)}>Previous</Link>}
-        {page * 25 < rows.length && <Link href={pageHref(page + 1)}>Next</Link>}
-      </div>
+      {pageCount > 1 && (
+        <nav className="workspace-actions workspace-subsection" aria-label="Opportunity results">
+          {page > 1 && <Link href={href(view, page - 1)}>Previous</Link>}
+          Page {page} of {pageCount}
+          {page < pageCount && <Link href={href(view, page + 1)}>Next</Link>}
+        </nav>
+      )}
       <p className="info-block">
-        Booked value excludes cancellations and waitlists. It does not show collections.
+        Event guests are non-member companies with confirmed bookings. Attendance counts events with a check-in.
       </p>
     </>
   );

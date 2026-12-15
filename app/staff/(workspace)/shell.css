@@ -784,31 +784,6 @@ body:has(.ita-dialog[open]) {
 .workspace .workspace-table .workspace-pill {
   white-space: normal;
 }
-.workspace .follow-content {
-  padding: 22px;
-}
-.workspace .follow-content p {
-  margin: 8px 0 16px;
-}
-.workspace .lead-overview a.pair {
-  text-decoration: none;
-}
-.workspace .lead-overview a.pair:hover strong {
-  color: var(--blue);
-}
-.workspace .lead-overview .due-link {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-radius: 9px;
-  padding: 12px 14px;
-  color: var(--blue);
-  font-size: 13px;
-  font-weight: 570;
-  background: var(--tint);
-  text-decoration: none;
-}
 .workspace .prospect-name,
 .workspace .prospect-contact,
 .workspace .prospect-time {
@@ -829,11 +804,6 @@ body:has(.ita-dialog[open]) {
 }
 .workspace .lead-board:has(.lane:nth-child(5)) {
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-}
-@media (max-width: 1020px) {
-  .workspace .lead-overview .due-link {
-    grid-column: 1/-1;
-  }
 }
 
 .workspace .review-queue a {

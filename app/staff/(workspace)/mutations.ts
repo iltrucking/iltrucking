@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { database } from "../../../src/database";
-import { stages } from "../../../src/staff/orders";
+import { stages, activityKinds, logActivitySql } from "../../../src/staff/opportunities";
+import { companyListUrl, dropMemberUpdate } from "../../../src/staff/membership";
 import { requireStaff } from "../../../src/staff/guard";
-import { companyFields, contactFields, saveCompany, saveContact } from "../../../src/staff/crm";
+import { contactFields, saveCompany, saveContact } from "../../../src/staff/crm";
 import {
   attendeeFields,
   registrationFields,
@@ -13,7 +14,16 @@ import {
   saveOffer,
   saveRegistration,
 } from "../../../src/staff/registrations";
-import { editKey, offerFields, integer, text, uuid, isoDate, oneOf } from "../../../src/staff/fields";
+import {
+  companyFields,
+  editKey,
+  offerFields,
+  integer,
+  text,
+  uuid,
+  isoDate,
+  oneOf,
+} from "../../../src/staff/fields";
 import { allowedBannerImage, readPageEdits, snapshotHtml, snapshotPath } from "../../../src/staff/snapshot";
 import { announcementPath, bannerFromSnapshot, readBanner } from "../../../src/staff/banner";
 import { bannerImageAvailable } from "../../../src/staff/banner-media";
@@ -53,6 +63,31 @@ export async function saveCompanyAction(form: FormData) {
   redirect(result ? "/staff/crm/" + result + "?notice=saved" : "/staff/crm/" + key?.id + "?notice=conflict");
 }
 
+export async function updateCompanyFromList(
+  filters: Parameters<typeof companyListUrl>[0],
+  change: "edit" | "drop",
+  form: FormData,
+) {
+  const user = await requireStaff();
+  let notice;
+  try {
+    if (change === "drop") {
+      const { sql, params } = dropMemberUpdate(form, user.id);
+      const rows = await database().query(sql, params);
+      notice = rows.length === 1 ? "dropped" : "conflict";
+    } else {
+      const key = editKey(form);
+      if (!key || change !== "edit") throw new Error("Invalid company");
+      const saved = await saveCompany(companyFields(form), user.id, key);
+      notice = saved ? "saved" : "conflict";
+    }
+  } catch (error) {
+    notice = databaseNotice(error);
+  }
+  revalidatePath("/staff", "layout");
+  redirect(companyListUrl(filters, { notice }));
+}
+
 export async function saveContactAction(form: FormData) {
   const user = await requireStaff();
   const company = parsedId(form, "company_id", "/staff/crm");
@@ -63,6 +98,7 @@ export async function saveContactAction(form: FormData) {
     const notice = databaseNotice(error);
     redirect("/staff/crm/" + company + "?notice=" + (notice === "duplicate" ? "primary" : notice));
   }
+  revalidatePath("/staff", "layout");
   redirect("/staff/crm/" + company + "?notice=" + (saved ? "saved" : "conflict"));
 }
 
@@ -207,24 +243,36 @@ export async function cancelOrderAction(form: FormData) {
   redirect("/staff/orders/" + order + "?notice=cancelled");
 }
 
+export async function createProspectAction(form: FormData) {
+  const user = await requireStaff();
+  form.set("member_status", "prospect");
+  form.delete("listed");
+  try {
+    await saveCompany(companyFields(form), user.id, null);
+  } catch (error) {
+    redirect("/staff/opportunities?notice=" + databaseNotice(error));
+  }
+  revalidatePath("/staff", "layout");
+  redirect("/staff/opportunities?notice=created");
+}
+
 export async function followUpAction(form: FormData) {
   const user = await requireStaff();
   let changed;
   try {
     const key = editKey(form);
     if (!key) throw new Error("Invalid company");
-    changed = await database().query(
-      "update public.ita_companies set follow_up=$1,follow_date=$2,follow_note=$3,updated_by=$4,updated_at=now(),revision=revision+1 " +
-        "where id=$5 and revision=$6 and member_status<>'active' returning id",
-      [
-        oneOf(form, "stage", stages),
-        isoDate(form, "follow_date"),
-        text(form, "note", 2000),
-        user.id,
-        key.id,
-        key.revision,
-      ],
-    );
+    const stage = oneOf(form, "stage", stages);
+    changed = await database().query(logActivitySql, [
+      stage,
+      stage === "Closed" ? null : isoDate(form, "follow_date"),
+      text(form, "note", 2000),
+      user.id,
+      key.id,
+      key.revision,
+      oneOf(form, "kind", activityKinds),
+      form.get("promote") === "on",
+    ]);
   } catch (error) {
     redirect("/staff/opportunities?notice=" + databaseNotice(error));
   }

@@ -5,7 +5,7 @@ export function companyKey(value: string) {
     .replace(/( (incorporated|inc|corporation|corp|limited|ltd|llc|l l c|co|company))+$/, "");
 }
 
-function oneEdit(a: string, b: string) {
+export function oneEdit(a: string, b: string) {
   if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;
   let i = 0;
   while (i < a.length && a[i] === b[i]) i++;

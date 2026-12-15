@@ -4,8 +4,11 @@ import { EditorActions } from "../editor";
 import { RecordKey } from "../components";
 import { saveCompanyAction, saveContactAction } from "../mutations";
 
-export function CompanyForm({ company }: { company?: Company }) {
-  return <form className="workspace-form" action={saveCompanyAction}>
+export function CompanyForm({ company, action = saveCompanyAction }: {
+  company?: Company;
+  action?: (form: FormData) => Promise<void>;
+}) {
+  return <form className="workspace-form" action={action}>
     <RecordKey record={company} />
     <label>Company name<input name="name" defaultValue={company?.name} maxLength={180} required /></label>
     <div className="workspace-grid">

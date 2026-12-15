@@ -22,12 +22,14 @@ export function SidePanel({
   children,
   onDismiss,
   busy = false,
+  compact = false,
 }: {
   title: string;
   subtitle?: string;
   children: ReactNode;
   onDismiss: () => void;
   busy?: boolean;
+  compact?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -41,7 +43,7 @@ export function SidePanel({
       <dialog
         ref={ref}
         aria-labelledby={id}
-        className="ita-dialog record-editor"
+        className={"ita-dialog record-editor" + (compact ? " editor-compact" : "")}
         onCancel={(event) => {
           event.preventDefault();
           if (!busy) onDismiss();
@@ -130,12 +132,14 @@ export function EditorActions({
   value,
   busy = false,
   danger = false,
+  cancelLabel = "Cancel",
 }: {
   children: ReactNode;
   name?: string;
   value?: string;
   busy?: boolean;
   danger?: boolean;
+  cancelLabel?: string;
 }) {
   const close = useContext(Dismiss);
   const { pending } = useFormStatus();
@@ -147,7 +151,7 @@ export function EditorActions({
         disabled={busy || pending}
         onClick={close}
       >
-        {danger ? "Keep order" : "Cancel"}
+        {cancelLabel}
       </button>
       <button
         className={"workspace-button" + (danger ? " editor-danger" : "")}

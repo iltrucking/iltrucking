@@ -1,19 +1,6 @@
 import "server-only";
 import { database } from "../database";
-import { type EditKey, email, isoDate, memberStatuses, oneOf, text, website } from "./fields";
-
-export function companyFields(form: FormData) {
-  const usdot = text(form,"usdot",10) || null;
-  if (usdot && !/^[1-9]\d{0,9}$/.test(usdot)) throw new Error("Invalid USDOT");
-  return {
-    usdot, listed: form.get("listed") === "on",
-    name: text(form, "name", 180, true), member_number: text(form, "member_number", 60) || null,
-    member_type: text(form, "member_type", 80), member_status: oneOf(form, "member_status", memberStatuses),
-    renewal_date: isoDate(form, "renewal_date"), email: email(form, "email"), phone: text(form, "phone", 50),
-    website: website(form, "website"), street: text(form, "street", 240), city: text(form, "city", 120),
-    region: text(form, "region", 80), postal_code: text(form, "postal_code", 30), notes: text(form, "notes", 6000),
-  };
-}
+import { type EditKey, email, text, type companyFields } from "./fields";
 
 export function contactFields(form: FormData) {
   return {
@@ -27,13 +14,13 @@ type CompanyFields = ReturnType<typeof companyFields>;
 type ContactFields = ReturnType<typeof contactFields>;
 export type Company = CompanyFields & EditKey & { customer_id: string | null };
 export type Contact = ContactFields & EditKey & { company_id: string };
-export type CompanyListItem = Pick<Company, "id" | "name" | "city" | "region" | "member_status" | "member_type" | "member_number"> & { contact_count: number };
+export type CompanyListItem = Pick<Company, "id" | "revision" | "name" | "city" | "region" | "member_status" | "member_type" | "member_number"> & { contact_count: number };
 
 export async function findCompanies(search: string, status: string, page: number) {
   const sql = database();
   const term = search ? "%" + search + "%" : "";
   const rows = await sql.query(
-    "select c.id,c.name,c.city,c.region,c.member_status,c.member_type,c.member_number, " +
+    "select c.id,c.revision,c.name,c.city,c.region,c.member_status,c.member_type,c.member_number, " +
     "(select count(*)::int from public.ita_contacts m where m.company_id=c.id and m.active) as contact_count " +
     "from public.ita_companies c where ($1='' or c.name ilike $1 or c.city ilike $1 or c.member_number ilike $1 or c.usdot ilike $1 or " +
     "exists (select from public.ita_company_aliases a where a.company_id=c.id and a.name ilike $1) or exists (" +
@@ -44,17 +31,46 @@ export async function findCompanies(search: string, status: string, page: number
   return { rows: rows.slice(0, 25), next: rows.length > 25 };
 }
 
+export async function companyById(id: string) {
+  const rows = await database().query("select *,renewal_date::text from public.ita_companies where id=$1", [id]) as Company[];
+  return rows[0] ?? null;
+}
+
+export type Activity = {
+  company_id: string; revision: number; kind: string; note: string; stage: string; next_date: string | null;
+  happened: string;
+};
+
+export async function companyActivity(ids: string[], limit: number | null = null) {
+  const byCompany = new Map<string, Activity[]>();
+  if (!ids.length) return byCompany;
+  const rows = await database().query(`
+    select a.company_id,a.revision,a.kind,a.note,a.stage,a.next_date::text,
+           to_char(a.occurred_at at time zone 'America/Chicago','Mon FMDD, YYYY · FMHH12:MI AM') as happened
+    from unnest($1::uuid[]) x(id)
+    cross join lateral (
+      select * from public.ita_company_activity where company_id=x.id order by revision desc limit $2
+    ) a
+    order by a.company_id,a.revision desc`, [ids, limit]) as Activity[];
+  for (const row of rows) {
+    if (!byCompany.has(row.company_id)) byCompany.set(row.company_id, []);
+    byCompany.get(row.company_id)!.push(row);
+  }
+  return byCompany;
+}
+
 export async function companyDetails(id: string) {
   const sql = database();
-  const [company, contacts, registrations] = await Promise.all([
-    sql.query("select *,renewal_date::text from public.ita_companies where id=$1", [id]).then((rows) => rows as Company[]),
+  const [company, activity, contacts, registrations] = await Promise.all([
+    companyById(id),
+    companyActivity([id]),
     sql.query("select * from public.ita_contacts where company_id=$1 order by active desc,is_primary desc,lower(last_name),lower(first_name)", [id]).then((rows) => rows as Contact[]),
     sql.query(
       "select r.id,e.id as event_id,e.title,r.purchaser_name,r.status,r.units from public.ita_registrations r join public.ita_events e on e.id=r.event_id " +
       "where r.company_id=$1 order by e.start_date desc,r.created_at desc limit 30", [id],
     ).then((rows) => rows as { id: string; event_id: string; title: string; purchaser_name: string; status: string; units: number }[]),
   ]);
-  return { company: company[0] ?? null, contacts, registrations };
+  return { company, contacts, registrations, activity: activity.get(id) };
 }
 
 export async function saveCompany(fields: CompanyFields, actor: string, key: EditKey | null) {

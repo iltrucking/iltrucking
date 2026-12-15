@@ -1,0 +1,98 @@
+.workspace .company-table .company-actions {
+  width: 52px;
+  padding: 5px 9px 5px 0;
+  text-align: right;
+}
+.row-actions .ita-icon {
+  color: var(--muted);
+  width: 36px;
+  height: 36px;
+}
+.row-actions .ita-icon:hover,
+.row-actions .ita-icon[aria-expanded="true"] {
+  color: var(--blue);
+  background: var(--tint);
+}
+.workspace .row-actions .lucide-ellipsis {
+  stroke-width: 2.5;
+}
+.row-menu {
+  position: fixed;
+  z-index: 60;
+  width: min(196px, calc(100vw - 12px));
+  padding: 5px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow:
+    0 10px 36px #172c4c1a,
+    0 2px 6px #172c4c0d;
+  text-align: left;
+}
+.workspace .company-table .row-menu a[role="menuitem"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 11px;
+  color: var(--ink);
+  border-radius: 7px;
+  font-size: 14px;
+  text-decoration: none;
+}
+.workspace .company-table .row-menu a[role="menuitem"]:is(:focus-visible, :hover) {
+  color: var(--blue);
+  background: var(--hover);
+  outline-offset: -2px;
+}
+.workspace .company-table .row-menu a.destructive[role="menuitem"] {
+  color: #b2213c;
+}
+.workspace .company-table .row-menu a.destructive[role="menuitem"]:is(:focus-visible, :hover) {
+  background: var(--redbg);
+  color: #a21c33;
+}
+.workspace .record-editor.editor-compact {
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  width: min(450px, calc(100% - 28px));
+  max-height: 90dvh;
+  border-radius: 16px;
+  animation: none;
+  --inset: 22px;
+}
+.editor-compact .editor-head p {
+  font-size: 15px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.editor-compact .editor-body p {
+  margin: 0;
+  line-height: 1.55;
+  color: var(--color);
+}
+@media (max-width: 840px) {
+  .workspace .company-table tbody th {
+    padding-right: 52px;
+  }
+  .workspace .company-table .company-actions {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
+    width: auto;
+    padding: 0;
+  }
+  .company-table td.company-actions::before {
+    display: none;
+  }
+  .row-actions .ita-icon {
+    width: 42px;
+    height: 42px;
+    background: var(--soft);
+  }
+  .workspace .company-table .row-menu a[role="menuitem"] {
+    min-height: 44px;
+  }
+}

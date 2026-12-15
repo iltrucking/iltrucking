@@ -60,7 +60,7 @@ export default async function OrderDetail({ params,searchParams }: {
       <form className="workspace-form" action={cancelOrderAction}>
         <input type="hidden" name="order_id" value={id}/>
         <label className="workspace-check"><input type="checkbox" name="verified" required />Release all seats and items for this order</label>
-        <EditorActions danger>Confirm cancellation</EditorActions>
+        <EditorActions danger cancelLabel="Keep order">Confirm cancellation</EditorActions>
       </form>
     </Editor></div></Panel>}
   </>;

@@ -65,7 +65,21 @@ export function website(form: FormData, key: string) {
   return url.href;
 }
 
-export const memberStatuses = ["prospect", "active", "lapsed", "inactive"] as const;
+export const memberStatuses = ["prospect", "active", "lapsed", "inactive", "non-member"] as const;
+
+export function companyFields(form: FormData) {
+  const usdot = text(form,"usdot",10) || null;
+  if (usdot && !/^[1-9]\d{0,9}$/.test(usdot)) throw new Error("Invalid USDOT");
+  return {
+    usdot, listed: form.get("listed") === "on",
+    name: text(form, "name", 180, true), member_number: text(form, "member_number", 60) || null,
+    member_type: text(form, "member_type", 80), member_status: oneOf(form, "member_status", memberStatuses),
+    renewal_date: isoDate(form, "renewal_date"), email: email(form, "email"), phone: text(form, "phone", 50),
+    website: website(form, "website"), street: text(form, "street", 240), city: text(form, "city", 120),
+    region: text(form, "region", 80), postal_code: text(form, "postal_code", 30), notes: text(form, "notes", 6000),
+  };
+}
+
 export const offerKinds = ["attendee", "table or team", "sponsorship", "exhibitor"] as const;
 export const registrationStatuses = ["confirmed", "waitlisted", "cancelled"] as const;
 

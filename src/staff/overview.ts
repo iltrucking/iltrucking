@@ -1,6 +1,7 @@
 import "server-only";
 import { registrationSetupNeeded } from "../events/storage";
 import { localDemo } from "../demo";
+import { eligibleOpportunity, dueOpportunity } from "./opportunities";
 import { cache } from "react";
 import { database } from "../database";
 
@@ -9,9 +10,7 @@ export const attention = cache(async () => {
   const [counts] = (await database().query(
     `select
     (select count(*)::int from public.ita_orders where company_id is null and cancelled_at is null) as matches,
-    (select count(*)::int from public.ita_companies c where member_status<>'active' and follow_up<>'Closed'
-       and follow_date <= (now() at time zone 'America/Chicago')::date
-       and exists(select 1 from public.ita_registrations r where r.company_id=c.id and status='confirmed')) as due,
+    (select count(*)::int from public.ita_companies c where ${eligibleOpportunity} and ${dueOpportunity}) as due,
     (select count(*)::int from public.ita_registrations where status='waitlisted') as waiting,
     (select count(*)::int from public.ita_events e where e.end_date >= (now() at time zone 'America/Chicago')::date
       and ${registrationSetupNeeded("$1")}) as setup`,

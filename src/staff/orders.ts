@@ -1,4 +1,5 @@
 import "server-only";
+import { opportunityQuery, type Opportunity } from "./opportunities";
 import { database } from "../database";
 import { matchCompany, type Submission, type Candidate } from "./matching";
 
@@ -50,29 +51,6 @@ export async function candidates(order: Order, search: string) {
     .sort((a,b) => b.score-a.score).slice(0,12);
 }
 
-export const stages = ["New","Contacted","Interested","Follow up","Closed"] as const;
-
-export type Opportunity = {
-  id: string; name: string; member_status: string; city: string; region: string; follow_up: string;
-  follow_date: string | null; follow_note: string; revision: number; registrations: number; events: number;
-  attended: number; seats: number; value_cents: string; last_event: string; buyer: string; email: string; due: boolean;
-};
-
 export async function opportunities() {
-  // Aggregate the sale first. Attendee names must never multiply fee amounts.
-  return await database().query(`
-    select c.id,c.name,c.member_status,c.city,c.region,c.follow_up,c.follow_date::text,c.follow_note,c.revision,
-      c.follow_date <= (now() at time zone 'America/Chicago')::date and c.follow_up<>'Closed' as due,
-      count(distinct r.event_id)::int as events,count(distinct coalesce(r.order_id,r.id))::int as registrations,
-      count(distinct r.event_id) filter (where exists(select from public.ita_attendees a
-       where a.registration_id=r.id and a.checked_in_at is not null))::int as attended,
-      sum(r.units*r.seats_per_unit)::int as seats,
-      coalesce(sum(r.units::bigint*r.unit_price_cents),0)::text as value_cents,
-      (array_agg(e.title order by r.created_at desc,r.id))[1] as last_event,
-      (array_agg(r.purchaser_name order by r.created_at desc,r.id))[1] as buyer,
-      (array_agg(r.purchaser_email order by r.created_at desc,r.id))[1] as email
-    from public.ita_companies c join public.ita_registrations r on r.company_id=c.id and r.status='confirmed'
-    join public.ita_events e on e.id=r.event_id
-    where c.member_status<>'active' group by c.id
-    order by (c.follow_up='Closed'), events desc, sum(r.units::bigint*r.unit_price_cents) desc nulls last,c.name`, []) as Opportunity[];
+  return await database().query(opportunityQuery, []) as Opportunity[];
 }

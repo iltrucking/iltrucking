@@ -5,6 +5,7 @@ import { isUuid } from "../../../../../src/staff/fields";
 import { requireStaff } from "../../../../../src/staff/guard";
 import { Back, Empty, Notice, PageHeader, Panel } from "../../components";
 import { Editor } from "../../editor";
+import { ActivityHistory } from "../activity";
 import { CompanyLinks } from "./links";
 import { CompanyForm, ContactForm } from "../forms";
 
@@ -18,7 +19,7 @@ export default async function CompanyPage({
   await requireStaff();
   const [{ id }, { notice, customer }] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) notFound();
-  const { company, contacts, registrations } = await companyDetails(id);
+  const { company, contacts, registrations, activity } = await companyDetails(id);
   if (!company) notFound();
   return (
     <>
@@ -78,6 +79,11 @@ export default async function CompanyPage({
           )}
         </dl>
       </Panel>
+      {activity && (
+        <Panel title="Membership activity">
+          <ActivityHistory rows={activity} />
+        </Panel>
+      )}
       <CompanyLinks company={company} query={customer} />
       <Panel>
         <div className="record-heading">
