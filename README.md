@@ -25,7 +25,7 @@ Run `npm run demo` on Node 24 in a checkout with no DATABASE_URL or NEON_AUTH_BA
 
 ## Staff workspace
 
-Sign in at `/staff` using a verified Neon Auth email in `ITA_STAFF_EMAILS`. The linked Vercel project supplies `DATABASE_URL` and `NEON_AUTH_BASE_URL`. Configure `NEON_AUTH_COOKIE_SECRET` as a sensitive Vercel variable.
+At [staff sign-in](https://iltrucking.vercel.app/staff), enter an approved staff email and select **Email me a sign-in link**. Open the single-use link to go to the dashboard. You can also request an email code or sign in with your password. See [staff access setup](docs/SETUP.md#staff-access) for Neon Auth settings and staff changes.
 
 - **Overview** shows confirmed activity by the date booked in Central time. Select seats, booked value or non-member seats and compare 7, 14 or 30 days. **Inbox** lists company matches, membership calls, waitlists and events that need registration setup. Search the workspace with Ctrl+K or Command+K.
 - **Events** lists upcoming events and drafts. Choose **Add Event**, save a draft, set **Pricing & types**, then use **Edit event** to publish. **Roster** includes status and name filters, quick check-in, undo and CSV export. **Sponsors** groups bookings by level.

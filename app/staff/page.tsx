@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { authConfigured, staffUser } from "../../src/events/auth";
+import { EmailLogin } from "./email-login";
+import { authConfigured, magicLinksEnabled, staffUser } from "../../src/events/auth";
 import { enroll, sendCode, signIn, verify } from "./actions";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
 import "./sign-in.css";
 
+export const metadata = { title: "ITA Staff Sign-in", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
 const notices: Record<string, string> = {
+  "link-expired": "This link has expired or was already used. Request a new sign-in email below.",
   account: "Sign-in failed. Check your email and password and verify your staff email if needed.",
   unavailable: "Staff sign-in is temporarily unavailable.",
   verify: "Check your staff email for the verification code. If it hasn’t arrived, request a code.",
@@ -17,7 +20,8 @@ const notices: Record<string, string> = {
 };
 
 export default async function StaffSignIn({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
-  if (await staffUser()) redirect("/staff/dashboard");
+  const [user, links] = await Promise.all([staffUser(), magicLinksEnabled()]);
+  if (user) redirect("/staff/dashboard");
   const { notice } = await searchParams;
   return (
     <main className="staff-login">
@@ -31,20 +35,24 @@ export default async function StaffSignIn({ searchParams }: { searchParams: Prom
             </b>
           </Link>
           <h1 id="staff-login-title">Staff sign-in</h1>
-          {notice && notices[notice] && <p role="status">{notices[notice]}</p>}
+          {typeof notice === "string" && Object.hasOwn(notices, notice) && <p role="status">{notices[notice]}</p>}
           {authConfigured() ? (
             <>
-              <form className="event-form" action={signIn}>
-                <label>
-                  Staff email
-                  <input name="email" type="email" autoComplete="email" required />
-                </label>
-                <label>
-                  Password
-                  <input name="password" type="password" autoComplete="current-password" required />
-                </label>
-                <button className="event-button">Sign in</button>
-              </form>
+              <EmailLogin links={links} />
+              <details open={notice === "account" || notice === "verified"}>
+                <summary>Sign in with a password</summary>
+                <form className="event-form" action={signIn}>
+                  <label>
+                    Staff email
+                    <input name="email" type="email" autoComplete="email" required />
+                  </label>
+                  <label>
+                    Password
+                    <input name="password" type="password" autoComplete="current-password" required />
+                  </label>
+                  <button className="event-button">Sign in</button>
+                </form>
+              </details>
               <details open={notice === "verify" || notice === "code"}>
                 <summary>Set up or verify staff access</summary>
                 <form className="event-form" action={enroll}>

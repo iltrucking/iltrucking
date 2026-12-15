@@ -3,8 +3,16 @@
 ## Three distinct environments
 
 - **Local practice** is available through `npm run demo`. See the [practice walkthrough](../README.md). No real data, sign-in, API credentials, charges or email. The practice staff identity can only access disposable data. The demo fails closed in development if Neon is configured. The production build ignores the practice switch.
-- **Neon development** uses verified staff accounts and a dedicated database. Supply DATABASE_URL, NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET and ITA_STAFF_EMAILS via private settings. Run `npm run db:migrate` on an isolated database before testing. Migrations 001–006 run in one transaction. The Vercel prebuild hook also applies them when configured. Verify separate branches and backups before deploying. Never run the practice fixtures against Neon.
+- **Neon development** uses verified staff accounts and a dedicated database. Supply DATABASE_URL, NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET and ITA_STAFF_EMAILS via private settings. Run `npm run db:migrate` on an isolated database before testing. Migrations 001–007 run in one transaction. The Vercel prebuild hook also applies them when configured. Verify separate branches and backups before deploying. Never run the practice fixtures against Neon.
 - **Intuit sandbox** is the only API environment implemented. No public or staff action sends an invoice, payment, customer, credit or refund to Intuit. Live payment and settlement remain disconnected. An existing external registration URL still takes priority.
+
+## Staff access
+
+1. The linked Vercel project supplies `DATABASE_URL` and `NEON_AUTH_BASE_URL`. Set a random `NEON_AUTH_COOKIE_SECRET` of at least 32 characters as a sensitive variable. Set `ITA_STAFF_EMAILS` to the comma-separated list of individual staff addresses. Redeploy when adding or removing staff. The app checks the list again when someone opens a link and on protected requests.
+2. In the corresponding Neon branch, enable **Magic Link** under **Settings → Better Auth**. Add `https://iltrucking.vercel.app` as a trusted domain. For another deployment, use the exact HTTPS origin and set `ITA_STAFF_ORIGIN` if it differs from the Vercel project URL. If Magic Link registration is disabled for new users, provision their Neon accounts first.
+3. Start at `/staff`. The app checks the branch's enabled sign-in methods. If it cannot confirm Magic Link support it offers an emailed code. Keep email OTP available for staff who have trouble with links. Existing password sign-in remains available.
+
+Neon manages link expiration and single use. If a link has expired or was already opened, request a new one. The app limits sign-in emails to one request per minute per approved mailbox. The database stores a keyed hash and timestamp for that limit. Keep links and sign-in codes private.
 
 ## Access to arrange
 

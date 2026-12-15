@@ -12,6 +12,7 @@
 }
 .staff-login-wrap {
   display: grid;
+  min-width: 0;
   grid-template-columns: 1.1fr 1fr;
   max-width: 65rem;
   width: 100%;
@@ -30,6 +31,7 @@
 }
 .staff-login .staff-login-card {
   margin: auto;
+  min-width: 0;
   padding: clamp(2rem, 5vw, 4.25rem) clamp(1.25rem, 4.3vw, 3.5rem);
   max-width: 31rem;
 }
@@ -64,7 +66,7 @@
     800 clamp(1.8rem, 4vw, 2.15rem)/1.17 "Manrope Variable",
     sans-serif;
   letter-spacing: -0.055em;
-  margin: 2rem 0 1.5rem;
+  margin: 2rem 0 0.85rem;
 }
 .staff-login .event-form {
   gap: 1.15rem;
@@ -129,6 +131,99 @@
     background-position: 60% 51%;
   }
   .staff-login .staff-login-card h1 {
-    margin: 1.5rem 0 1rem;
+    margin-top: 1.5rem;
   }
+}
+
+.staff-login .staff-login-card details + details {
+  border-top: 0;
+  padding-top: 0.88rem;
+}
+.staff-login .staff-login-card summary:hover {
+  color: #1453b6;
+}
+.staff-login .staff-login-card [role="alert"] {
+  color: #97152a;
+  font-weight: 500;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  margin: 0;
+}
+.staff-login .access-hint {
+  color: #52637d;
+  line-height: 1.55;
+  font-size: 0.94rem;
+}
+.staff-login input::placeholder {
+  color: #718098;
+}
+.staff-login .staff-email-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.53rem;
+}
+.staff-login .access-links,
+.staff-login .access-alternate {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 1.35rem;
+}
+.staff-login .access-links button,
+.staff-login button.access-alternate,
+.staff-login .access-links a:not(.event-button) {
+  padding: 0;
+  font:
+    550 0.84rem "Inter Variable",
+    sans-serif;
+  color: #124cb7;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-decoration: none;
+}
+.staff-login .access-links button:hover,
+.staff-login button.access-alternate:hover,
+.staff-login .access-links a:hover {
+  text-decoration: underline;
+}
+.staff-login button:disabled,
+.staff-login .access-links button:disabled {
+  color: #536478;
+  background: transparent;
+  cursor: default;
+  text-decoration: none;
+}
+.staff-login .staff-email-button:disabled {
+  background: #e8f0ff;
+}
+.staff-login .staff-login-card .access-sent {
+  margin: 1.5rem 0 1.25rem;
+  background: #edf6ff;
+  border-radius: 14px;
+  padding: 1.2rem;
+  color: #1a4263;
+  overflow-wrap: anywhere;
+}
+.staff-login .access-sent h2 {
+  margin: 0.4rem 0;
+  font:
+    750 1.19rem "Manrope Variable",
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.staff-login .access-sent p {
+  margin: 0.45rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+.staff-login .access-sent svg {
+  color: #145de5;
+}
+.staff-login :is(summary, button, a):focus-visible {
+  outline: 3px solid #135fe4;
+  outline-offset: 4px;
 }
