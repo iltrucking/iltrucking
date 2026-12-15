@@ -1,4 +1,5 @@
 import "server-only";
+import { boothLabel } from "./booths";
 import { database } from "../database";
 import { type EditKey, email, integer, isUuid, offerKinds, offerPrice, oneOf, registrationStatuses, text, uuid } from "./fields";
 
@@ -32,7 +33,7 @@ type RegistrationFields = ReturnType<typeof registrationFields>;
 type AttendeeFields = ReturnType<typeof attendeeFields>;
 export type Offer = OfferFields & EditKey & { reserved_units: number };
 export type Registration = RegistrationFields & EditKey & {
-  order_id: string | null; payment: string | null; offer_name: string; company_name: string | null; seats_per_unit: number; unit_price_cents: number | null;
+  kind: Offer["kind"]; order_id: string | null; payment: string | null; offer_name: string; company_name: string | null; seats_per_unit: number; unit_price_cents: number | null;
 };
 export type Attendee = Pick<AttendeeFields, "name" | "email"> & EditKey & { registration_id: string; checked_in_at: string | null };
 export type Affiliation = { company_id: string; company_name: string; contact_id: string | null; contact_name: string | null };
@@ -45,7 +46,7 @@ export async function eventRoster(event: string, includeAffiliations = true) {
       "on r.offer_id=o.id and r.status='confirmed' where o.event_id=$1 group by o.id order by o.active desc,o.name", [event],
     ).then((rows) => rows as Offer[]),
     sql.query(
-      "select r.*,coalesce(r.booked_name,o.name) as offer_name,coalesce(c.name,b.submitted_name) as company_name,b.payment " +
+      "select r.*,coalesce(r.booked_kind,o.kind) as kind,coalesce(r.booked_name,o.name) as offer_name,coalesce(c.name,b.submitted_name) as company_name,b.payment " +
       "from public.ita_registrations r join public.ita_event_offers o on o.id=r.offer_id left join public.ita_orders b on b.id=r.order_id " +
       "left join public.ita_companies c on c.id=r.company_id where r.event_id=$1 order by (r.status='cancelled'),r.created_at,r.id", [event],
     ).then((rows) => rows as Registration[]),
@@ -94,11 +95,15 @@ export async function saveAttendee(event: string, registration: string, fields: 
 
 export async function rosterExport(event: string) {
   const sql = database();
-  return await sql.query(
+  const rows = await sql.query(
     "select e.title as event,r.status,coalesce(r.booked_name,o.name) as registration_type,r.units,r.units*r.seats_per_unit as seats,r.purchaser_name," +
-    "r.purchaser_email,coalesce(c.name,b.submitted_name) as company,a.name as attendee,a.email as attendee_email,a.checked_in_at::text " +
+    "r.purchaser_email,coalesce(c.name,b.submitted_name) as company,a.name as attendee,a.email as attendee_email,a.checked_in_at::text," +
+    "array(select position from public.ita_booth_spaces s where s.registration_id=r.id order by position) as positions " +
     "from public.ita_registrations r join public.ita_events e on e.id=r.event_id join public.ita_event_offers o on o.id=r.offer_id " +
     "left join public.ita_orders b on b.id=r.order_id left join public.ita_companies c on c.id=r.company_id left join public.ita_attendees a on a.registration_id=r.id " +
     "where r.event_id=$1 order by r.status,r.purchaser_name,a.name", [event],
-  ) as Record<string, string | number | null>[];
+  ) as (Record<string, unknown> & { positions: number[] })[];
+  return rows.map(({ positions, ...entry }): Record<string, unknown> => ({
+    ...entry, booth_spaces: positions.map(boothLabel).join(", "),
+  }));
 }

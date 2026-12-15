@@ -1,4 +1,5 @@
 import "server-only";
+import { localDemo } from "../demo";
 import { database, databaseConfigured } from "../database";
 import { eventTimezone, type EventFields, type StaffEvent } from "./model";
 
@@ -32,17 +33,36 @@ export type EventSummary = Pick<StaffEvent, "id" | "title" | "status" | "slug" |
   upcoming: boolean;
   registration_count: number;
   waitlist_count: number;
+  seats: number;
+  seat_limit: number | null;
+  sponsors: number;
+  booths: number;
+  booked: string;
+  needs_setup: boolean;
 };
 
+// Keep both the staff task count and event filter aligned with publicRegistrationOffers.
+// Refers only to the trusted events alias e. No user input is interpolated here.
+export const registrationSetupNeeded = (practiceParameter: "$1" | "$2") => `e.external_registration_url is null
+  and not exists(select 1 from public.ita_event_offers t where t.event_id=e.id and t.active
+    and (t.price_cents=0 or (${practiceParameter} and t.price_cents>0 and exists(
+      select from public.ita_qbo_items i where i.id=t.item_id and i.active))))`;
+
 export async function staffEventSummaries(): Promise<EventSummary[]> {
-  return await database().query(
-    "select e.id,e.title,e.status,e.slug,e.start_date::text,e.end_date::text,left(e.start_time::text,5) as start_time," +
-    "left(e.end_time::text,5) as end_time,e.venue,e.city,e.external_registration_url," +
-    "e.end_date >= (now() at time zone $1)::date as upcoming," +
-    "count(r.id)::int as registration_count,count(r.id) filter (where r.status='waitlisted')::int as waitlist_count " +
-    "from public.ita_events e left join public.ita_registrations r on r.event_id=e.id and r.status<>'cancelled' " +
-    "group by e.id order by e.start_date,e.start_time nulls first,e.title,e.id",
-    [eventTimezone],
+  return await database().query(`
+    select e.id,e.title,e.status,e.slug,e.start_date::text,e.end_date::text,left(e.start_time::text,5) as start_time,
+      left(e.end_time::text,5) as end_time,e.venue,e.city,e.external_registration_url,e.seat_limit,
+      e.end_date >= (now() at time zone $1)::date as upcoming,
+      ${registrationSetupNeeded("$2")} as needs_setup,
+      count(distinct coalesce(r.order_id,r.id)) filter(where r.status='confirmed')::int as registration_count,
+      count(r.id) filter(where r.status='waitlisted')::int as waitlist_count,
+      coalesce(sum(r.units*r.seats_per_unit) filter(where r.status='confirmed'),0)::int as seats,
+      coalesce(sum(r.units) filter(where r.status='confirmed' and coalesce(r.booked_kind,o.kind)='sponsorship'),0)::int as sponsors,
+      coalesce(sum(r.units) filter(where r.status='confirmed' and coalesce(r.booked_kind,o.kind)='exhibitor'),0)::int as booths,
+      coalesce(sum(r.units::bigint*r.unit_price_cents) filter(where r.status='confirmed'),0)::text as booked
+    from public.ita_events e left join public.ita_registrations r on r.event_id=e.id and r.status<>'cancelled'
+    left join public.ita_event_offers o on o.id=r.offer_id
+    group by e.id order by e.start_date,e.start_time nulls first,e.title,e.id`, [eventTimezone, localDemo()],
   ) as EventSummary[];
 }
 

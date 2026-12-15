@@ -1,44 +1,145 @@
 import Link from "next/link";
-import { database } from "../../../../src/database";
+import { CalendarDays, ArrowUpRight, ChevronRight } from "lucide-react";
 import { requireStaff } from "../../../../src/staff/guard";
-import { Empty, PageHeader, Panel } from "../components";
+import { attention, dailyTotals } from "../../../../src/staff/overview";
+import { staffEventSummaries } from "../../../../src/events/storage";
+import { eventTimezone } from "../../../../src/events/model";
+import { Performance } from "./chart";
+import { AttentionPanel } from "./attention";
+import { Empty } from "../components";
+import "./overview.css";
 
 export default async function StaffDashboard() {
-  await requireStaff();
-  const sql = database();
-  const [counts, upcoming] = await Promise.all([
-    sql.query("select (select count(*)::int from public.ita_companies) as companies," +
-      "(select count(*)::int from public.ita_contacts where active) as contacts," +
-      "(select count(*)::int from public.ita_orders where company_id is null and cancelled_at is null) as review," +
-      "(select count(distinct c.id)::int from public.ita_companies c join public.ita_registrations r on r.company_id=c.id where c.member_status<>'active' and r.status='confirmed') as prospects," +
-      "(select count(*)::int from public.ita_events where status='draft') as drafts," +
-      "(select count(*)::int from public.ita_registrations where status='waitlisted') as waitlist", []),
-    sql.query("select id,title,start_date::text,status from public.ita_events where end_date>=(now() at time zone 'America/Chicago')::date " +
-      "order by start_date,title limit 8", []).then((rows) => rows as { id: string; title: string; start_date: string; status: string }[]),
-  ]);
-  return <>
-    <PageHeader title="Overview" actions={<Link className="workspace-button" href="/staff/events/new">Add Event</Link>} />
-    <div className="workspace-metrics">
-      {[
-        { href: "/staff/review", label: "Awaiting review", value: counts[0]?.review },
-        { href: "/staff/opportunities", label: "Opportunities", value: counts[0]?.prospects },
-        { href: "/staff/crm", label: "Companies", value: counts[0]?.companies },
-        { href: "/staff/crm", label: "Active contacts", value: counts[0]?.contacts },
-        { href: "/staff/events?view=draft", label: "Draft events", value: counts[0]?.drafts },
-        { href: "/staff/events?view=waitlist", label: "Waitlisted registrations", value: counts[0]?.waitlist },
-      ].map((item) => <Link className="workspace-metric" key={item.label} href={item.href}>
-        <span>{item.label}</span><strong>{item.value ?? 0}</strong>
-      </Link>)}
-    </div>
-    <Panel title="Upcoming events">
-      {upcoming.length ? <div className="workspace-table-wrap"><table className="workspace-table">
-        <thead><tr><th>Event</th><th>Starts</th><th>Status</th><th>Roster</th></tr></thead>
-        <tbody>{upcoming.map((event) => <tr key={event.id}>
-          <th scope="row"><Link href={"/staff/events/" + event.id}>{event.title}</Link></th>
-          <td>{event.start_date}</td><td className="workspace-status">{event.status}</td>
-          <td><Link href={"/staff/events/" + event.id + "/registrations"}>View roster<span className="workspace-sr"> for {event.title}</span></Link></td>
-        </tr>)}</tbody>
-      </table></div> : <Empty>No upcoming events.</Empty>}
-    </Panel>
-  </>;
+  const user = await requireStaff();
+  const [counts, days, events] = await Promise.all([attention(), dailyTotals(), staffEventSummaries()]);
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const now = new Date(),
+    date = now.toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+      timeZone: eventTimezone,
+    });
+  const hour = Number(
+    now.toLocaleTimeString("en-US", { hourCycle: "h23", hour: "numeric", timeZone: eventTimezone }),
+  );
+  const name = "name" in user && typeof user.name === "string" ? user.name.trim().split(/\s+/)[0] : "";
+  const upcoming = events.filter((e) => e.upcoming).slice(0, 6);
+  return (
+    <>
+      <div className="welcome">
+        <div>
+          <h1>
+            Good {hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}
+            {name ? ", " + name : ""}
+            <span>.</span>
+          </h1>
+          <p>
+            {total ? (
+              <>
+                You have{" "}
+                <Link className="link" href="/staff/inbox">
+                  {total} {total === 1 ? "item" : "items"} to review
+                </Link>{" "}
+                across events and membership.
+              </>
+            ) : (
+              "Your inbox is clear."
+            )}
+          </p>
+        </div>
+        <div className="date">
+          <CalendarDays size={16} />
+          {date}
+        </div>
+      </div>
+      <div className="overview-grid">
+        <Performance days={days} needsSetup={counts.setup > 0} />
+        <AttentionPanel counts={counts} />
+      </div>
+      <section className="panel event-table">
+        <header className="row">
+          <h2>Upcoming events</h2>
+          <Link className="link" href="/staff/events">
+            All events <ArrowUpRight size={15} />
+          </Link>
+        </header>
+        {!upcoming.length ? (
+          <Empty>
+            <Link href="/staff/events/new">Create your first upcoming event</Link>
+          </Empty>
+        ) : (
+          <>
+            <div className="event-row labels">
+              <span>Event</span>
+              <span>Seats</span>
+              <span>Sponsors</span>
+              <span>Booths</span>
+              <span>Booked value</span>
+              <span />
+            </div>
+            {upcoming.map((e) => {
+              const picture = e.slug.startsWith("boxing-night")
+                ? "boxing"
+                : /truck-driving-championship|fmcsr|workshop/.test(e.slug)
+                  ? "fleet"
+                  : "truck";
+              return (
+                <Link key={e.id} href={"/staff/events/" + e.id} className="event-row data-row">
+                  <div className="evlabel">
+                    <span className={"pic " + picture} />
+                    <div className="pair">
+                      <strong>{e.title}</strong>
+                      <small>
+                        {new Date(e.start_date).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                          timeZone: "UTC",
+                        })}
+                        {e.city && <> · {e.city}</>}
+                        {e.status === "draft" && " · Draft"}
+                        {e.external_registration_url && " · External"}
+                      </small>
+                    </div>
+                  </div>
+                  <div className="capacity">
+                    {e.needs_setup && !e.registration_count ? (
+                      <span className="tag amber">Set up</span>
+                    ) : (
+                      <>
+                        <b>{e.seats}</b>
+                        {e.seat_limit && (
+                          <>
+                            {" "}
+                            / {e.seat_limit}
+                            <div className="meter">
+                              <span style={{ width: Math.min(100, (100 * e.seats) / e.seat_limit) + "%" }} />
+                            </div>
+                          </>
+                        )}
+                      </>
+                    )}
+                  </div>
+                  <span>{e.sponsors || "—"}</span>
+                  <span>{e.booths || "—"}</span>
+                  <strong>
+                    {e.registration_count
+                      ? (Number(e.booked) / 100).toLocaleString("en-US", {
+                          style: "currency",
+                          currency: "USD",
+                          minimumFractionDigits: 0,
+                        })
+                      : "—"}
+                  </strong>
+                  <ChevronRight size={16} />
+                </Link>
+              );
+            })}
+          </>
+        )}
+      </section>
+    </>
+  );
 }

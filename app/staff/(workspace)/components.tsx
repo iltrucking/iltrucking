@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 const notices: Record<string, string> = {
+  "booth-conflict": "Check confirmed booth quantities, holds and assignments before reducing capacity or changing the category.",
   saved: "Changes saved.",
   linked: "Company verified. The registration and all its items are linked in the CRM.",
   cancelled: "Order cancelled. Seats and inventory are available again.",

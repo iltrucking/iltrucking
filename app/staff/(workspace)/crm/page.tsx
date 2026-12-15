@@ -14,7 +14,7 @@ export default async function CRM({ searchParams }: { searchParams: Promise<{ q?
   const { rows, next } = await findCompanies(q, status, page);
   const pageHref = (number: number) => "/staff/crm?" + new URLSearchParams({ q, status, page: String(number) });
   return <>
-    <PageHeader title="CRM" description="Find companies and contacts, maintain membership status, and review registrations." actions={<Link className="workspace-button" href="/staff/review">Review guest companies</Link>} />
+    <PageHeader title="Companies" description="Manage contacts, membership and event history." actions={<Link className="workspace-button" href="/staff/review">Review guest companies</Link>} />
     <Notice code={params.notice} />
     <details open={params.create === "1" || Boolean(params.notice)}><summary>Add a company</summary><CompanyForm /></details>
     <Panel>
@@ -27,14 +27,14 @@ export default async function CRM({ searchParams }: { searchParams: Promise<{ q?
         <button className="workspace-button">Search</button>
         {(q || status) && <Link href="/staff/crm">Clear filters</Link>}
       </form>
-      {rows.length ? <div className="workspace-table-wrap"><table className="workspace-table">
+      {rows.length ? <div className="workspace-table-wrap"><table className="workspace-table staff-records">
         <thead><tr><th>Company</th><th>Member number</th><th>Status</th><th>Type</th><th>Contacts</th></tr></thead>
         <tbody>{rows.map((company) => <tr key={company.id}>
           <th scope="row"><Link href={"/staff/crm/" + company.id}>{company.name}</Link>
             {(company.city || company.region) && <div className="workspace-note">{[company.city, company.region].filter(Boolean).join(", ")}</div>}
           </th>
-          <td>{company.member_number || "—"}</td><td className="workspace-status">{company.member_status}</td>
-          <td>{company.member_type || "—"}</td><td>{company.contact_count}</td>
+          <td data-label="Member number">{company.member_number || "—"}</td><td data-label="Status" className="workspace-status">{company.member_status}</td>
+          <td data-label="Type">{company.member_type || "—"}</td><td data-label="Contacts">{company.contact_count}</td>
         </tr>)}</tbody>
       </table></div> : <Empty>{q || status ? "No companies match these filters." : "No companies have been added yet."}</Empty>}
       {(page > 1 || next) && <nav className="workspace-actions workspace-subsection" aria-label="Company results">

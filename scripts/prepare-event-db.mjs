@@ -11,6 +11,7 @@ const workspace = await readFile(new URL("../db/002-staff-workspace.sql", import
 const media = await readFile(new URL("../db/003-banner-media.sql", import.meta.url), "utf8");
 const registration = await readFile(new URL("../db/004-event-registration-url.sql", import.meta.url), "utf8");
 const orders = await readFile(new URL("../db/005-company-orders.sql", import.meta.url), "utf8");
+const booths = await readFile(new URL("../db/006-booth-spaces.sql", import.meta.url), "utf8");
 const drafts = JSON.parse(await readFile(new URL("../db/legacy-event-drafts.json", import.meta.url), "utf8"));
 try {
   const results = await sql.transaction([
@@ -20,6 +21,7 @@ try {
     ...media.split(/^-- statement\s*$/m).map((statement) => sql.query(statement.trim())),
     sql.query(registration),
     ...orders.split(/^-- statement\s*$/m).map((statement) => sql.query(statement.trim())),
+    ...booths.split(/^-- statement\s*$/m).map((statement) => sql.query(statement.trim())),
     sql`create index if not exists ita_events_calendar_idx on public.ita_events (start_date, start_time, id) where status = 'published'`,
     ...drafts.map((event) => sql`
       insert into public.ita_events (

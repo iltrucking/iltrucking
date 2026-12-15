@@ -20,7 +20,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
       from public.ita_qbo_customers where active group by public.ita_company_key(name) having count(*)>1 order by label`,[]),
   ]);
   return <>
-    <PageHeader title="Orders" description="One checkout per order, regardless of guest count. No live payments or posting."
+    <PageHeader title="Orders" description="Review registrations by company. Live payments and QuickBooks posting are off."
       actions={<a className="workspace-button" href={"/staff/orders/export?q="+encodeURIComponent(q)}>Export review CSV</a>} />
     <details>
       <summary>Sandbox catalog · {summary.customers} customers · {summary.items} items · {duplicates.length} duplicate name groups</summary>
@@ -29,17 +29,17 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
     </details>
     <Panel>
       <form method="get" className="workspace-form workspace-filter">
-        <label>Find a guest order<input name="q" defaultValue={q} maxLength={120} placeholder="Company, buyer, event or order number" /></label>
+        <label>Find an order<input name="q" defaultValue={q} maxLength={120} placeholder="Company, buyer, event or order number" /></label>
         <button className="workspace-button">Search</button>{q && <Link href="/staff/orders">Clear</Link>}
       </form>
-      {rows.length ? <div className="workspace-table-wrap"><table className="workspace-table">
+      {rows.length ? <div className="workspace-table-wrap"><table className="workspace-table staff-records">
         <thead><tr><th>Order</th><th>Company</th><th>Event</th><th>Registration value</th><th>Status</th></tr></thead>
         <tbody>{rows.map(row=><tr key={row.id}>
           <th scope="row"><Link href={"/staff/orders/"+row.id}>#{row.id.slice(0,8).toUpperCase()}</Link><div className="workspace-note">{row.created}</div></th>
-          <td>{row.name ?? row.submitted_name}<div className="workspace-note">{row.purchaser_name}</div>
+          <td data-label="Company">{row.name ?? row.submitted_name}<div className="workspace-note">{row.purchaser_name}</div>
             {!row.name && !row.cancelled_at && <Link href={"/staff/review?order="+row.id}>Review company</Link>}</td>
-          <td>{row.title}</td><td>{usd(row.total_cents)}</td>
-          <td><span className="staff-pill">{row.cancelled_at ? "Cancelled" : row.payment==="free" ? "Free" : "Simulated"}</span></td>
+          <td data-label="Event">{row.title}</td><td data-label="Registration value">{usd(row.total_cents)}</td>
+          <td data-label="Status"><span className="staff-pill">{row.cancelled_at ? "Cancelled" : row.payment==="free" ? "Free" : "Simulated"}</span></td>
         </tr>)}</tbody>
       </table></div> : <Empty>No guest orders match this view.</Empty>}
       <nav className="workspace-actions">

@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { emailAllowed, eventAuth, staffUser } from "../../src/events/auth";
 import { readEventFields } from "../../src/events/model";
@@ -97,5 +98,6 @@ export async function saveEvent(form: FormData) {
     redirect(route + "?notice=unavailable");
   }
   if (!savedId) redirect(route + "?notice=conflict");
+  revalidatePath("/staff","layout");
   redirect("/staff/events/" + savedId + "?notice=" + (id ? "saved" : "created"));
 }

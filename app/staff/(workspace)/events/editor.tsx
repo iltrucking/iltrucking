@@ -1,3 +1,4 @@
+import { TitleFields } from "./title-fields";
 import Link from "next/link";
 import type { StaffEvent } from "../../../../src/events/model";
 import { saveEvent } from "../../actions";
@@ -21,10 +22,7 @@ export function EventEditor({ event, notice }: { event?: StaffEvent; notice?: st
       <fieldset className="workspace-panel event-editor-section">
         <legend className="workspace-sr">Event details</legend>
         <h2 aria-hidden="true">Event details</h2>
-        <div className="workspace-grid event-editor-grid">
-          <label>Title<input name="title" defaultValue={event?.title} maxLength={180} required /></label>
-          <label>URL slug<input name="slug" defaultValue={event?.slug} pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={100} placeholder="boxing-night-2027" required /></label>
-        </div>
+        <TitleFields title={event?.title} slug={event?.slug}/>
         <label>Description<textarea name="description" defaultValue={event?.description} maxLength={12000} rows={4} /></label>
         <label>Legacy event details URL<input name="legacy_event_url" type="url" defaultValue={event?.legacy_event_url ?? undefined} maxLength={2000} /></label>
       </fieldset>
@@ -48,7 +46,7 @@ export function EventEditor({ event, notice }: { event?: StaffEvent; notice?: st
           <label>External registration URL
             <input name="external_registration_url" type="url" placeholder="https://" defaultValue={event?.external_registration_url ?? undefined}
               maxLength={2000} aria-describedby="registration-url-help" />
-            <span className="workspace-help" id="registration-url-help">Leave it blank to use ITA registration.</span>
+            <span className="workspace-help" id="registration-url-help">Leave blank for free ITA registration. Use a secure external link for paid registrations.</span>
           </label>
         </div>
       </fieldset>
@@ -60,7 +58,7 @@ export function EventEditor({ event, notice }: { event?: StaffEvent; notice?: st
           <button className="workspace-button" name="intent" value="draft">Save draft</button>
           {event && <button className="workspace-button workspace-secondary" name="intent" value="publish">Publish event</button>}
         </>}
-        <Link href="/staff/events">Cancel</Link>
+        <Link href={event?"/staff/events/"+event.id:"/staff/events"}>Cancel</Link>
       </div>
     </form>
   </>;

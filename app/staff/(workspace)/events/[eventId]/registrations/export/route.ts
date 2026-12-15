@@ -4,7 +4,7 @@ import { disableStaffCache } from "../../../../../../../src/staff/guard";
 import { rosterExport } from "../../../../../../../src/staff/registrations";
 
 export const dynamic = "force-dynamic";
-const columns = ["event", "status", "registration_type", "units", "seats", "purchaser_name", "purchaser_email", "company", "attendee", "attendee_email", "checked_in_at"];
+const columns = ["event", "status", "registration_type", "units", "seats", "purchaser_name", "purchaser_email", "company", "attendee", "attendee_email", "checked_in_at", "booth_spaces"];
 
 function cell(value: unknown) {
   const raw = value == null ? "" : String(value);

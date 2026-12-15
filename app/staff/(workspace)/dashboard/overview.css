@@ -1,0 +1,73 @@
+.workspace .chart-empty {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 7px;
+  min-height: 202px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 13px;
+  padding: 14px;
+  background: linear-gradient(white, #f8fbff);
+}
+.workspace .chart-empty strong {
+  color: var(--ink);
+  font-size: 16px;
+}
+.workspace .chart-empty svg {
+  color: var(--blue);
+}
+.workspace .trend {
+  display: flex;
+  flex-direction: column;
+}
+.workspace .chart-empty {
+  flex: 1;
+}
+.workspace .trend .select select {
+  appearance: auto;
+  padding: 7px 8px;
+}
+.workspace .trend .metric span {
+  flex-wrap: wrap;
+}
+.workspace .trend .metric small {
+  font-size: 12px;
+}
+.workspace .trend .metric.on small {
+  color: var(--blue);
+}
+.workspace .metric-row {
+  gap: 0;
+}
+.workspace .event-table > .workspace-empty {
+  padding: 22px;
+}
+.workspace .event-table .pic {
+  background-image: url(/illinois-highway.webp);
+  background-size: cover;
+  background-position: center;
+}
+.workspace .event-table .fleet {
+  background-image: url(/legacy-assets/8b5c1e07c10f-truck-3401529_1920.jpg);
+}
+.workspace .event-table .boxing {
+  background:
+    url(/legacy-assets/51f9178a872a-Boxing-Night-2026-Logo-White-300x100.png) center/90% auto no-repeat,
+    linear-gradient(130deg, #591b30, #131d38);
+}
+.workspace .event-row.data-row {
+  padding-block: 9px;
+}
+@media (max-width: 500px) {
+  .workspace .trend .metric small {
+    font-size: 10.5px;
+    min-height: 27px;
+  }
+  .workspace .trend .metric span {
+    font-size: 18px;
+  }
+  .workspace .welcome h1 {
+    font-size: 25px;
+  }
+}

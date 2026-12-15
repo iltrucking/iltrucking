@@ -35,12 +35,12 @@ export default async function OrderDetail({ params,searchParams }: {
       </div>
     </Panel>
     <Panel title="Order items">
-      <div className="workspace-table-wrap"><table className="workspace-table">
+      <div className="workspace-table-wrap"><table className="workspace-table staff-records">
         <thead><tr><th>Registration</th><th>Product / service</th><th>Income account</th><th>Seats</th><th>Units</th><th>Price</th><th>Amount</th></tr></thead>
         <tbody>{lines.map((line,i)=><tr key={i}>
-          <th scope="row">{line.booked_name}</th><td>{line.item ?? "—"}</td><td>{line.income ?? "—"}</td>
-          <td>{line.units*line.seats_per_unit}</td><td>{line.units}</td>
-          <td>{usd(line.unit_price_cents)}</td><td>{usd(line.units*line.unit_price_cents)}</td>
+          <th scope="row">{line.booked_name}</th><td data-label="Product / service">{line.item ?? "—"}</td><td data-label="Income account">{line.income ?? "—"}</td>
+          <td data-label="Seats">{line.units*line.seats_per_unit}</td><td data-label="Units">{line.units}</td>
+          <td data-label="Price">{usd(line.unit_price_cents)}</td><td data-label="Amount">{usd(line.units*line.unit_price_cents)}</td>
         </tr>)}</tbody>
         <tfoot><tr><th colSpan={6}>Order total</th><th>{usd(order.total_cents)}</th></tr></tfoot>
       </table></div>
