@@ -1,3 +1,4 @@
+import { Editor, EditorActions } from "../editor";
 import { Comparison } from "./comparison";
 import Link from "next/link";
 import { requireStaff } from "../../../../src/staff/guard";
@@ -162,8 +163,7 @@ export default async function CompanyReview({
                 </article>
               ))}
             </Panel>
-            <details>
-              <summary>Create a new prospect</summary>
+            <Editor title="Create a new prospect" action="add" subtitle={order.submitted_name}>
               <form action={reviewOrderAction} className="workspace-form">
                 <input type="hidden" name="order_id" value={order.id} />
                 <p className="workspace-help">
@@ -176,13 +176,11 @@ export default async function CompanyReview({
                   <input type="checkbox" name="contact" defaultChecked />
                   Save purchaser as a contact
                 </label>
-                <div>
-                  <button name="decision" value="create" className="workspace-button">
-                    Approve new company
-                  </button>
-                </div>
+                <EditorActions name="decision" value="create">
+                  Approve new company
+                </EditorActions>
               </form>
-            </details>
+            </Editor>
           </div>
         </div>
       ) : (

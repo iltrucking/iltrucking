@@ -94,7 +94,6 @@
   scroll-margin-top: calc(var(--header) + 16px);
 }
 .workspace .workspace-panel,
-.workspace details,
 .workspace .workspace-metric,
 .events-overview-metric,
 .events-list {

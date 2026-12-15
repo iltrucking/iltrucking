@@ -1,13 +1,14 @@
 import { ChevronRight, Users, Ticket, Clock3 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Booths, Sponsors, Types } from "./sections";
+import { Booths, Products } from "./sections";
 import { quickCheckIn } from "../../../mutations";
 import { staffEvent } from "../../../../../../src/events/storage";
 import { isUuid, registrationStatuses } from "../../../../../../src/staff/fields";
 import { requireStaff } from "../../../../../../src/staff/guard";
 import { type Attendee, eventRoster } from "../../../../../../src/staff/registrations";
-import { Empty, Notice, Panel } from "../../../components";
+import { Back, Empty, Notice, Panel } from "../../../components";
+import { Editor } from "../../../editor";
 import { EventHeader } from "../../event-header";
 import { AttendeeForm, RegistrationForm } from "./forms";
 
@@ -46,16 +47,14 @@ export default async function Roster({
       <>
         <EventHeader event={event} section={area} />
         <Notice code={notice} />
-        {area === "types" ? (
-          <Types
-            eventId={eventId}
-            offers={offers}
+        {area !== "booths" ? (
+          <Products
+            {...data}
+            sponsors={area === "sponsors"}
             type={type}
             kind={kind}
             external={!!event.external_registration_url}
           />
-        ) : area === "sponsors" ? (
-          <Sponsors {...data} />
         ) : (
           <Booths {...data} type={type} slot={slot} />
         )}
@@ -104,6 +103,101 @@ export default async function Roster({
   const pageUrl = (n: number) =>
     href + "?" + new URLSearchParams({ q: search, status: selected, page: String(n) });
   const link = pageUrl(current);
+  const record = registrations.find((r) => r.id === booking);
+  if (record || add === "1") {
+    const people = record ? (byRegistration.get(record.id) ?? []) : [];
+    const seats = record ? record.units * record.seats_per_unit : 0;
+    const canEdit = record?.status !== "cancelled";
+    const sponsor = record?.kind === "sponsorship";
+    return (
+      <>
+        <EventHeader event={event} section="registrations" />
+        <Notice code={notice} />
+        <Back href={link + (record ? "#" + record.id : "#roster")}>Back to roster</Back>
+        <Panel>
+          <div className="record-heading" id={record?.id ?? "roster"}>
+            <div>
+              <h2>{record ? record.company_name || record.purchaser_name : "Add a registration"}</h2>
+              {record && (
+                <p>
+                  {record.purchaser_name} · {record.offer_name} × {record.units}
+                  {record.payment === "simulated" ? " · Practice" : ""}
+                </p>
+              )}
+            </div>
+            {record && (
+              <span className={"tag workspace-status " + (record.status === "confirmed" ? "teal" : "")}>
+                {record.status}
+              </span>
+            )}
+          </div>
+          <div className="workspace-subsection">
+            {record?.order_id ? (
+              <div className="workspace-actions">
+                <Link href={"/staff/orders/" + record.order_id}>View complete order</Link>
+                {record.purchaser_email}
+                {!record.company_id && canEdit && (
+                  <Link href={"/staff/review?order=" + record.order_id}>Review company</Link>
+                )}
+              </div>
+            ) : !record && !offers.some((o) => o.active) ? (
+              <p className="workspace-help">
+                <Link href={href + "?area=types"}>Add a registration type</Link> to take bookings.
+              </p>
+            ) : !record && !affiliations.length ? (
+              <p>
+                <Link href="/staff/crm?create=1">Add a company</Link> before creating a staff registration.
+              </p>
+            ) : (
+              <RegistrationForm
+                key={record?.id ?? "new"}
+                event={eventId}
+                registration={record}
+                offers={offers}
+                affiliations={affiliations}
+              />
+            )}
+            {sponsor && (
+              <p className="workspace-subsection">
+                <Link href={href + "?area=sponsors"}>View sponsorships</Link>
+              </p>
+            )}
+          </div>
+        </Panel>
+        {record && (
+          <Panel>
+            <div className="record-heading">
+              <div>
+                <h2>Attendees</h2>
+                <p>
+                  {people.length} of {seats} seats named
+                </p>
+              </div>
+              {people.length < seats && canEdit && (
+                <Editor title="Add attendee" action="add" subtitle={record.offer_name}>
+                  <AttendeeForm event={eventId} registration={record} />
+                </Editor>
+              )}
+            </div>
+            {people.map((attendee) => (
+              <div key={attendee.id} className="record-line">
+                <div>
+                  <strong>{attendee.name}</strong>
+                  {attendee.checked_in_at && <span className="tag teal">Checked in</span>}
+                  {attendee.email && <p>{attendee.email}</p>}
+                </div>
+                {canEdit && (
+                  <Editor title="Edit attendee" trigger="Edit" subtitle={attendee.name}>
+                    <AttendeeForm event={eventId} registration={record} attendee={attendee} />
+                  </Editor>
+                )}
+              </div>
+            ))}
+          </Panel>
+        )}
+      </>
+    );
+  }
   return (
     <>
       <EventHeader event={event} section="registrations" />
@@ -134,20 +228,7 @@ export default async function Roster({
             Export roster CSV
           </a>
         </div>
-        {offers.some((offer) => offer.active) ? (
-          add === "1" ? (
-            <details open>
-              <summary>Add a registration</summary>
-              {affiliations.length ? (
-                <RegistrationForm event={eventId} offers={offers} affiliations={affiliations} />
-              ) : (
-                <p>
-                  <Link href="/staff/crm?create=1">Add a company</Link> before creating a staff registration.
-                </p>
-              )}
-            </details>
-          ) : null
-        ) : (
+        {!offers.some((o) => o.active) && (
           <p className="workspace-help">
             <Link href={href + "?area=types"}>Add a registration type</Link> to take bookings.
           </p>
@@ -201,130 +282,69 @@ export default async function Roster({
         {visible.map((registration) => {
           const people = byRegistration.get(registration.id) ?? [];
           const allottedSeats = registration.units * registration.seats_per_unit;
-          const label = [
-            registration.company_name,
-            registration.purchaser_name,
-            registration.offer_name,
-            registration.status,
-            registration.payment === "simulated" && "Practice",
-          ]
-            .filter(Boolean)
-            .join(" · ");
-          if (booking !== registration.id)
-            return (
-              <div key={registration.id} id={registration.id} className="quick-row">
-                <Link
-                  prefetch={false}
-                  className="roster-row"
-                  href={link + "&booking=" + registration.id + "#" + registration.id}
-                >
-                  <span className="pair">
-                    <strong>{registration.company_name || registration.purchaser_name}</strong>
-                    <small>
-                      {registration.company_name ? registration.purchaser_name : registration.purchaser_email}
-                    </small>
-                  </span>
-                  <span className="roster-type">
-                    {registration.offer_name} × {registration.units}
-                  </span>
-                  <span
-                    className={
-                      "tag workspace-status " +
-                      (registration.status === "confirmed"
-                        ? "teal"
-                        : registration.status === "waitlisted"
-                          ? "amber"
-                          : "")
-                    }
-                  >
-                    {registration.status}
-                  </span>
-                  <span className="pair">
-                    {registration.status === "confirmed" && allottedSeats ? (
-                      <>
-                        <strong>
-                          {people.filter((p) => p.checked_in_at).length} / {allottedSeats} <span>checked in</span>
-                        </strong>
-                        <small>{people.length} named</small>
-                      </>
-                    ) : (
-                      <small>{allottedSeats ? allottedSeats + " seats" : "No seats"}</small>
-                    )}
-                  </span>
-                  <ChevronRight size={17} aria-hidden="true" />
-                </Link>
-                {registration.status === "confirmed" &&
-                  people.map((a) => (
-                    <form action={quickCheckIn} key={a.id}>
-                      <input type="hidden" name="event_id" value={eventId} />
-                      <input type="hidden" name="registration_id" value={registration.id} />
-                      <input type="hidden" name="id" value={a.id} />
-                      <input type="hidden" name="revision" value={a.revision} />
-                      <input type="hidden" name="q" value={search} />
-                      <input type="hidden" name="page" value={current} />
-                      <input type="hidden" name="status" value={selected} />
-                      <span>{a.name}</span>
-                      <button
-                        className={"workspace-button" + (a.checked_in_at ? " workspace-secondary" : "")}
-                        name="intent"
-                        value={a.checked_in_at ? "undo" : "check"}
-                      >
-                        {a.checked_in_at ? "Undo check-in" : "Check in"}
-                      </button>
-                    </form>
-                  ))}
-              </div>
-            );
           return (
-            <details key={registration.id} id={registration.id} open>
-              <summary>{label}</summary>
-              <p className="workspace-subsection">
-                <Link href={link + "#" + registration.id}>Back to roster</Link>
-              </p>
-              {registration.order_id ? (
-                <p>
-                  <Link href={"/staff/orders/" + registration.order_id}>View complete order</Link> ·{" "}
-                  {registration.purchaser_email}
-                  {!registration.company_id && registration.status !== "cancelled" && (
+            <div key={registration.id} id={registration.id} className="quick-row">
+              <Link
+                prefetch={false}
+                className="roster-row"
+                href={link + "&booking=" + registration.id + "#" + registration.id}
+              >
+                <span className="pair">
+                  <strong>{registration.company_name || registration.purchaser_name}</strong>
+                  <small>
+                    {registration.company_name ? registration.purchaser_name : registration.purchaser_email}
+                  </small>
+                </span>
+                <span className="roster-type">
+                  {registration.offer_name} × {registration.units}
+                </span>
+                <span
+                  className={
+                    "tag workspace-status " +
+                    (registration.status === "confirmed"
+                      ? "teal"
+                      : registration.status === "waitlisted"
+                        ? "amber"
+                        : "")
+                  }
+                >
+                  {registration.status}
+                </span>
+                <span className="pair">
+                  {registration.status === "confirmed" && allottedSeats ? (
                     <>
-                      {" "}
-                      · <Link href={"/staff/review?order=" + registration.order_id}>Review company</Link>
+                      <strong>
+                        {people.filter((p) => p.checked_in_at).length} / {allottedSeats} <span>checked in</span>
+                      </strong>
+                      <small>{people.length} named</small>
                     </>
+                  ) : (
+                    <small>{allottedSeats ? allottedSeats + " seats" : "No seats"}</small>
                   )}
-                </p>
-              ) : (
-                <RegistrationForm
-                  event={eventId}
-                  registration={registration}
-                  offers={offers}
-                  affiliations={affiliations}
-                />
-              )}
-              <section className="workspace-subsection" aria-label="Attendees">
-                <h3>
-                  Attendees ({people.length} / {allottedSeats})
-                </h3>
-                {people.map((attendee) => (
-                  <details key={attendee.id}>
-                    <summary>
-                      {attendee.name}
-                      {attendee.checked_in_at ? " · Checked in" : ""}
-                    </summary>
-                    {registration.status === "cancelled" ? (
-                      <p>{attendee.email}</p>
-                    ) : (
-                      <AttendeeForm event={eventId} registration={registration} attendee={attendee} />
-                    )}
-                  </details>
+                </span>
+                <ChevronRight size={17} aria-hidden="true" />
+              </Link>
+              {registration.status === "confirmed" &&
+                people.map((a) => (
+                  <form action={quickCheckIn} key={a.id}>
+                    <input type="hidden" name="event_id" value={eventId} />
+                    <input type="hidden" name="registration_id" value={registration.id} />
+                    <input type="hidden" name="id" value={a.id} />
+                    <input type="hidden" name="revision" value={a.revision} />
+                    <input type="hidden" name="q" value={search} />
+                    <input type="hidden" name="page" value={current} />
+                    <input type="hidden" name="status" value={selected} />
+                    <span>{a.name}</span>
+                    <button
+                      className={"workspace-button" + (a.checked_in_at ? " workspace-secondary" : "")}
+                      name="intent"
+                      value={a.checked_in_at ? "undo" : "check"}
+                    >
+                      {a.checked_in_at ? "Undo check-in" : "Check in"}
+                    </button>
+                  </form>
                 ))}
-                {people.length < allottedSeats && registration.status !== "cancelled" && (
-                  <details>
-                    <summary>Add an attendee</summary>
-                    <AttendeeForm event={eventId} registration={registration} />
-                  </details>
-                )}
-              </section>
-            </details>
+            </div>
           );
         })}
       </Panel>

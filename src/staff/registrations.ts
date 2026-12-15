@@ -1,15 +1,7 @@
 import "server-only";
 import { boothLabel } from "./booths";
 import { database } from "../database";
-import { type EditKey, email, integer, isUuid, offerKinds, offerPrice, oneOf, registrationStatuses, text, uuid } from "./fields";
-
-export function offerFields(form: FormData) {
-  return {
-    item_id: text(form,"item_id",80) || null, name: text(form, "name", 150, true), kind: oneOf(form, "kind", offerKinds),
-    seats_per_unit: integer(form, "seats_per_unit", 0, 100, true),
-    unit_limit: integer(form, "unit_limit", 1, 100000), price_cents: offerPrice(form), active: form.get("active") === "on",
-  };
-}
+import { type EditKey, email, integer, isUuid, type offerFields, oneOf, registrationStatuses, text, uuid } from "./fields";
 
 export function registrationFields(form: FormData) {
   const affiliation = text(form, "affiliation", 73);
@@ -31,7 +23,7 @@ export function attendeeFields(form: FormData) {
 type OfferFields = ReturnType<typeof offerFields>;
 type RegistrationFields = ReturnType<typeof registrationFields>;
 type AttendeeFields = ReturnType<typeof attendeeFields>;
-export type Offer = OfferFields & EditKey & { reserved_units: number };
+export type Offer = OfferFields & EditKey & { reserved_units: number; held_units: number };
 export type Registration = RegistrationFields & EditKey & {
   kind: Offer["kind"]; order_id: string | null; payment: string | null; offer_name: string; company_name: string | null; seats_per_unit: number; unit_price_cents: number | null;
 };
@@ -42,7 +34,10 @@ export async function eventRoster(event: string, includeAffiliations = true) {
   const sql = database();
   const [offers, registrations, attendees, affiliations] = await Promise.all([
     sql.query(
-      "select o.*,coalesce(sum(r.units),0)::int as reserved_units from public.ita_event_offers o left join public.ita_registrations r " +
+      "select o.id,o.name,o.description,o.kind,o.active,o.revision,o.item_id,o.price_cents,o.seats_per_unit,o.unit_limit, " +
+      "coalesce(sum(r.units),0)::int as reserved_units, " +
+      "(select count(*)::int from public.ita_booth_spaces s where s.offer_id=o.id and s.registration_id is null) as held_units " +
+      "from public.ita_event_offers o left join public.ita_registrations r " +
       "on r.offer_id=o.id and r.status='confirmed' where o.event_id=$1 group by o.id order by o.active desc,o.name", [event],
     ).then((rows) => rows as Offer[]),
     sql.query(
@@ -66,14 +61,14 @@ export async function eventRoster(event: string, includeAffiliations = true) {
 export async function saveOffer(event: string, fields: OfferFields, actor: string, key: EditKey | null) {
   const sql = database();
   const values = [
-    event, fields.name, fields.kind, fields.seats_per_unit, fields.unit_limit, fields.price_cents, fields.active, actor, fields.item_id,
+    event, fields.name, fields.kind, fields.seats_per_unit, fields.unit_limit, fields.price_cents, fields.active, actor, fields.item_id, fields.description,
   ];
   const rows = key ? await sql.query(
     "update public.ita_event_offers set name=$2,kind=$3,seats_per_unit=$4,unit_limit=$5,price_cents=$6,active=$7," +
-    "updated_by=$8,item_id=$9,revision=revision+1 where event_id=$1 and id=$10 and revision=$11 returning id", [...values, key.id, key.revision],
+    "updated_by=$8,item_id=$9,description=$10,revision=revision+1 where event_id=$1 and id=$11 and revision=$12 returning id", [...values, key.id, key.revision],
   ) : await sql.query(
-    "insert into public.ita_event_offers (event_id,name,kind,seats_per_unit,unit_limit,price_cents,active,updated_by,item_id) " +
-    "values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id", values,
+    "insert into public.ita_event_offers (event_id,name,kind,seats_per_unit,unit_limit,price_cents,active,updated_by,item_id,description) " +
+    "values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id", values,
   );
   return rows.length === 1;
 }

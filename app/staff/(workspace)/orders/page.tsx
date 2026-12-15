@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireStaff } from "../../../../src/staff/guard";
 import { database } from "../../../../src/database";
 import { orders, usd } from "../../../../src/staff/orders";
+import { Editor } from "../editor";
 import { Empty, PageHeader, Panel } from "../components";
 
 export default async function Orders({ searchParams }: { searchParams: Promise<{q?:string;page?:string}> }) {
@@ -22,11 +23,15 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
   return <>
     <PageHeader title="Orders" description="Review registrations by company. Live payments and QuickBooks posting are off."
       actions={<a className="workspace-button" href={"/staff/orders/export?q="+encodeURIComponent(q)}>Export review CSV</a>} />
-    <details>
-      <summary>Sandbox catalog · {summary.customers} customers · {summary.items} items · {duplicates.length} duplicate name groups</summary>
+    <Panel>
+      <div className="record-heading">
+        <div><h2>QuickBooks sandbox</h2><p>{summary.customers} customers · {summary.items} items · {duplicates.length} duplicate name groups</p></div>
+        <Editor title="Sandbox catalog" trigger="View catalog details" action="view">
       <p className="workspace-help">{summary.synced ? "Snapshot from "+summary.synced+" CT." : "No sandbox catalog loaded."} Review potential duplicate customers before linking companies in the CRM. No records are merged automatically.</p>
       {duplicates.map(row=><p key={row.label} className="workspace-subsection">{row.matches}</p>)}
-    </details>
+        </Editor>
+      </div>
+    </Panel>
     <Panel>
       <form method="get" className="workspace-form workspace-filter">
         <label>Find an order<input name="q" defaultValue={q} maxLength={120} placeholder="Company, buyer, event or order number" /></label>

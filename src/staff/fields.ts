@@ -69,6 +69,27 @@ export const memberStatuses = ["prospect", "active", "lapsed", "inactive"] as co
 export const offerKinds = ["attendee", "table or team", "sponsorship", "exhibitor"] as const;
 export const registrationStatuses = ["confirmed", "waitlisted", "cancelled"] as const;
 
+export function offerFields(form: FormData) {
+  const kind = oneOf(form, "kind", offerKinds);
+  const active = form.get("active") === "on";
+  const product = kind === "sponsorship" && active;
+  const price_cents = offerPrice(form);
+  if (product && price_cents === null) throw new Error("Invalid price");
+  const unlimited = form.get("unlimited") === "on";
+  const limit = unlimited ? null : integer(form, "unit_limit", 1, 100000);
+  if (product && !unlimited && limit === null) throw new Error("Invalid unit_limit");
+  return {
+    item_id: text(form, "item_id", 80) || null,
+    name: text(form, "name", 150, true),
+    description: text(form, "description", 2000, product),
+    kind,
+    seats_per_unit: integer(form, "seats_per_unit", 0, 100, true),
+    unit_limit: limit,
+    price_cents,
+    active,
+  };
+}
+
 export function offerPrice(form: FormData) {
   const price = text(form, "price", 12);
   if (!price) return null;

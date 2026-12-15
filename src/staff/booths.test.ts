@@ -28,6 +28,7 @@ test("Exhibitor holds protect checkout inventory and assignments belong to confi
     "003-banner-media",
     "004-event-registration-url",
     "005-company-orders",
+    "008-offer-details",
   ]) {
     await db.exec(await read("db/" + file));
   }

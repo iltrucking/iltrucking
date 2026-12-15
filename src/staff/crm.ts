@@ -50,9 +50,9 @@ export async function companyDetails(id: string) {
     sql.query("select *,renewal_date::text from public.ita_companies where id=$1", [id]).then((rows) => rows as Company[]),
     sql.query("select * from public.ita_contacts where company_id=$1 order by active desc,is_primary desc,lower(last_name),lower(first_name)", [id]).then((rows) => rows as Contact[]),
     sql.query(
-      "select e.id as event_id,e.title,r.purchaser_name,r.status,r.units from public.ita_registrations r join public.ita_events e on e.id=r.event_id " +
+      "select r.id,e.id as event_id,e.title,r.purchaser_name,r.status,r.units from public.ita_registrations r join public.ita_events e on e.id=r.event_id " +
       "where r.company_id=$1 order by e.start_date desc,r.created_at desc limit 30", [id],
-    ).then((rows) => rows as { event_id: string; title: string; purchaser_name: string; status: string; units: number }[]),
+    ).then((rows) => rows as { id: string; event_id: string; title: string; purchaser_name: string; status: string; units: number }[]),
   ]);
   return { company: company[0] ?? null, contacts, registrations };
 }

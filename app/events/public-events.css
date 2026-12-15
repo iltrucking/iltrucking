@@ -173,3 +173,12 @@ html:has(.ita-event-site) { font-size: 100%; }
 }
 .guest-practice { display:inline-block; margin-left:.85rem; padding:.2rem .55rem; color:#69490d; background:#fceccb; border-radius:4px; font-size:.8rem; font-weight:650; }
 @media(max-width:480px) { .guest-practice { display:table; margin:.45rem 0; } }
+
+.booking-info { min-width:0; overflow-wrap:anywhere; }
+.booking-card p.booking-description { white-space:pre-line; margin:.25rem 0 .5rem; font-size:.9rem; line-height:1.5; }
+.booking-card .booking-offer > small { flex:none; font-weight:600; }
+.booking-cart span { overflow-wrap:anywhere; }
+@media(max-width:540px){
+  .booking-offer { flex-wrap:wrap; row-gap:.75rem; }
+  .booking-info { flex:1 1 13rem; }
+}

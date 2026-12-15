@@ -8,6 +8,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
 import "./workspace.css";
 import "./shell.css";
+import "./editors.css";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "ITA Staff Workspace", robots: { index: false, follow: false } };

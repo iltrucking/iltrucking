@@ -1,5 +1,6 @@
 import { memberStatuses } from "../../../../src/staff/fields";
 import type { Company, Contact } from "../../../../src/staff/crm";
+import { EditorActions } from "../editor";
 import { RecordKey } from "../components";
 import { saveCompanyAction, saveContactAction } from "../mutations";
 
@@ -26,7 +27,7 @@ export function CompanyForm({ company }: { company?: Company }) {
     <label className="workspace-check"><input name="listed" type="checkbox" defaultChecked={company?.listed ?? false} />
       Show this company’s name, city and state in public registration search</label>
     <label>Internal notes<textarea name="notes" defaultValue={company?.notes} maxLength={6000} rows={4} /></label>
-    <div className="workspace-actions"><button className="workspace-button">{company ? "Save company" : "Add company"}</button></div>
+    <EditorActions>{company?"Save company":"Add company"}</EditorActions>
   </form>;
 }
 
@@ -43,6 +44,6 @@ export function ContactForm({ company, contact }: { company: string; contact?: C
     </div>
     <label className="workspace-check"><input type="checkbox" name="is_primary" defaultChecked={contact?.is_primary} /> Primary contact</label>
     <label className="workspace-check"><input type="checkbox" name="active" defaultChecked={contact?.active ?? true} /> Active</label>
-    <div className="workspace-actions"><button className="workspace-button">{contact ? "Save contact" : "Add contact"}</button></div>
+    <EditorActions>{contact?"Save contact":"Add contact"}</EditorActions>
   </form>;
 }

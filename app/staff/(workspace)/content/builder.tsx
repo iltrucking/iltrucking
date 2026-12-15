@@ -3,6 +3,7 @@
 import { type ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
 import type { Banner } from "../../../../src/staff/banner";
 import type { Block, PageEdits } from "../../../../src/staff/snapshot";
+import { Editor, EditorActions } from "../editor";
 import { saveContentAction } from "../mutations";
 
 type Scope = "banner" | "page";
@@ -28,6 +29,8 @@ export function PageBuilder(props: Props) {
   const [section, setSection] = useState<Scope>(initialSection);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [blockId, setBlockId] = useState(blocks[0]?.id ?? "");
+  const [findBlock, setFindBlock]=useState("");
+  const matchingBlocks=blocks.filter(block=>(labels[block.kind]+" "+block.label).toLowerCase().includes(findBlock.trim().toLowerCase()));
   const [edits, setEdits] = useState(props.savedEdits);
   const [banner, setBanner] = useState(props.savedBanner);
   const [upload, setUpload] = useState<{ pending: boolean; message: string }>({ pending: false, message: "" });
@@ -88,6 +91,7 @@ export function PageBuilder(props: Props) {
         if (["imageSrc", "message", "buttonText"].includes(bannerField)) focusField(bannerField);
       } else if (pageBlock) {
         setSection("page");
+        setFindBlock("");
         setBlockId(pageBlock);
         focusField("selected-block");
       } else if (element.closest("[data-ita-banner]")) {
@@ -169,6 +173,13 @@ export function PageBuilder(props: Props) {
     preview.querySelector(section === "banner" ? "[data-ita-banner]" : '[data-ita-edit="' + blockId + '"]')
       ?.setAttribute("data-ita-selected", "");
   }, [preview, assets, blocks, edits, banner, section, blockId]);
+
+  useEffect(()=>{
+    if(section!=="page")return;
+    const list=inspectorRef.current?.querySelector<HTMLElement>(".element-list");
+    const selected=list?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if(list&&selected) list.scrollTop=selected.offsetTop-(list.clientHeight-selected.offsetHeight)/2;
+  },[blockId,section,findBlock]);
 
   function chooseSection(next: Scope) {
     setSection(next);
@@ -253,9 +264,19 @@ export function PageBuilder(props: Props) {
             <label>Button destination<input name="buttonHref" required maxLength={2000} value={banner.buttonHref} onChange={(event) => field("buttonHref", event.target.value)} /></label>
             <button type="button" className="workspace-quiet" onClick={() => setBanner(props.originalBanner)}>Reset fields to original</button>
           </> : <>
-            {blocks.length ? <label>Page element<select value={blockId} onChange={(event) => selectBlock(event.target.value)}>
-              {blocks.map((block) => <option key={block.id} value={block.id}>{labels[block.kind]} · {block.label}</option>)}
-            </select></label> : <p className="workspace-help">This page has no editable body elements.</p>}
+            {blocks.length ? <>
+              <label>Find a page element
+                <input type="search" placeholder="Search text, links and images" value={findBlock}
+                  onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();if(matchingBlocks.length)selectBlock(matchingBlocks[0].id)}}}
+                  onChange={event=>setFindBlock(event.target.value)}/>
+              </label>
+              <div className="element-list" role="group" aria-label="Page elements">
+                {matchingBlocks.map(block=><button key={block.id} type="button" aria-pressed={blockId===block.id} onClick={()=>selectBlock(block.id)}>
+                  <strong>{labels[block.kind]}</strong><span>{block.label}</span>
+                </button>)}
+                {!matchingBlocks.length&&<p className="workspace-help">No matching elements.</p>}
+              </div>
+            </> : <p className="workspace-help">This page has no editable body elements.</p>}
             {active && <label>{labels[active.kind]}
               {active.kind === "text"
                 ? <textarea name="selected-block" rows={6} maxLength={6000} value={edits[active.id] ?? active.original} onChange={(event) => setEdits({ ...edits, [active.id]: event.target.value })} />
@@ -269,16 +290,20 @@ export function PageBuilder(props: Props) {
             <button name="intent" value="publish" className="workspace-button" disabled={upload.pending}>{section === "banner" ? "Publish site-wide" : "Publish page"}</button>
           </div>
         </form>
-        {history.length > 0 && <details className="builder-history">
-          <summary>Publication history</summary>
+        {history.length > 0 && <Editor title="Publication history" action="view">
           <form className="workspace-form" action={saveContentAction} key={section}>
             <input type="hidden" name="scope" value={section} />
             <input type="hidden" name="page_id" value={pageId} />
             <input type="hidden" name="revision" value={revision} />
-            <label>Published revision<select name="source_revision">{history.map((item) => <option key={item.revision} value={item.revision}>{item.label}</option>)}</select></label>
-            <button name="intent" value="restore" className="workspace-button workspace-secondary">Restore as draft</button>
+            <div>
+              <h3>Published revisions</h3>
+              {history.map((item,index)=><label key={item.revision} className="workspace-check revision-option">
+                <input name="source_revision" type="radio" value={item.revision} defaultChecked={index===0}/>{item.label}
+              </label>)}
+            </div>
+            <EditorActions name="intent" value="restore">Restore as draft</EditorActions>
           </form>
-        </details>}
+        </Editor>}
       </aside>
     </div>
   </>;

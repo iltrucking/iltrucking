@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { offerKinds, registrationStatuses } from "../../../../../../src/staff/fields";
+import { registrationStatuses } from "../../../../../../src/staff/fields";
 import type { Affiliation, Attendee, Offer, Registration } from "../../../../../../src/staff/registrations";
+import { EditorActions } from "../../../editor";
 import { RecordKey } from "../../../components";
-import { saveAttendeeAction, saveOfferAction, saveRegistrationAction } from "../../../mutations";
+import { saveAttendeeAction, saveRegistrationAction } from "../../../mutations";
 
 function EventKey({ event }: { event: string }) {
   return <input type="hidden" name="event_id" value={event} />;
@@ -10,93 +11,6 @@ function EventKey({ event }: { event: string }) {
 
 function RequestKey() {
   return <input type="hidden" name="request_id" value={randomUUID()} />;
-}
-
-export function OfferForm({
-  event,
-  offer,
-  items,
-  kind,
-}: {
-  event: string;
-  kind?: string;
-  offer?: Offer;
-  items: { id: string; name: string; income_name: string }[];
-}) {
-  return (
-    <form className="workspace-form" action={saveOfferAction}>
-      <EventKey event={event} />
-      <RecordKey record={offer} />
-      <div className="workspace-grid">
-        <label>
-          Registration type name
-          <input name="name" defaultValue={offer?.name} maxLength={150} required />
-        </label>
-        <label>
-          Category
-          <select name="kind" defaultValue={offer?.kind ?? kind ?? "attendee"}>
-            {offerKinds.map((kind) => (
-              <option key={kind} value={kind}>
-                {kind[0].toUpperCase() + kind.slice(1)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Seats included per unit
-          <input
-            name="seats_per_unit"
-            type="number"
-            min={0}
-            max={100}
-            defaultValue={offer?.seats_per_unit ?? (kind === "exhibitor" ? 0 : 1)}
-            required
-          />
-        </label>
-        <label>
-          Units available
-          <input
-            name="unit_limit"
-            type="number"
-            min={1}
-            max={100000}
-            defaultValue={offer?.unit_limit ?? undefined}
-            placeholder="Unlimited"
-          />
-        </label>
-        <label>
-          Price per unit (USD)
-          <input
-            name="price"
-            inputMode="decimal"
-            maxLength={12}
-            defaultValue={offer?.price_cents == null ? "" : (offer.price_cents / 100).toFixed(2)}
-          />
-        </label>
-      </div>
-      <label>
-        QuickBooks product / service and income account
-        <select name="item_id" defaultValue={offer?.item_id ?? ""}>
-          <option value="">Unmapped</option>
-          {items.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name} → {item.income_name}
-            </option>
-          ))}
-        </select>
-        <span className="workspace-help">
-          Use an existing sandbox item. Enter 0 for a free option. A blank price keeps the option off the public
-          form. Live payment is disconnected.
-        </span>
-      </label>
-      <label className="workspace-check">
-        <input name="active" type="checkbox" defaultChecked={offer?.active ?? true} /> Available for new bookings
-      </label>
-      <div className="workspace-actions">
-        <button className="workspace-button">{offer ? "Save registration type" : "Add registration type"}</button>
-      </div>
-    </form>
-  );
 }
 
 export function RegistrationForm({
@@ -130,7 +44,13 @@ export function RegistrationForm({
             {availableOffers.map((offer) => (
               <option key={offer.id} value={offer.id}>
                 {offer.name}
-                {offer.active ? "" : " (retired)"}
+                {!offer.active
+                  ? " (retired)"
+                  : offer.unit_limit === null
+                    ? ""
+                    : " · " +
+                      Math.max(0, offer.unit_limit - offer.reserved_units - offer.held_units) +
+                      " available"}
               </option>
             ))}
           </select>
@@ -222,11 +142,7 @@ export function AttendeeForm({
           <input type="checkbox" name="checked_in" defaultChecked={alreadyChecked} /> Checked in
         </label>
       )}
-      <div className="workspace-actions">
-        <button className="workspace-button workspace-secondary">
-          {attendee ? "Save attendee" : "Add attendee"}
-        </button>
-      </div>
+      <EditorActions>{attendee ? "Save attendee" : "Add attendee"}</EditorActions>
     </form>
   );
 }

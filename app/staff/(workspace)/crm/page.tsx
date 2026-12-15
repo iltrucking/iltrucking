@@ -3,6 +3,7 @@ import { findCompanies } from "../../../../src/staff/crm";
 import { memberStatuses } from "../../../../src/staff/fields";
 import { requireStaff } from "../../../../src/staff/guard";
 import { Empty, Notice, PageHeader, Panel } from "../components";
+import { Editor } from "../editor";
 import { CompanyForm } from "./forms";
 
 export default async function CRM({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; page?: string; notice?: string; create?: string }> }) {
@@ -14,9 +15,11 @@ export default async function CRM({ searchParams }: { searchParams: Promise<{ q?
   const { rows, next } = await findCompanies(q, status, page);
   const pageHref = (number: number) => "/staff/crm?" + new URLSearchParams({ q, status, page: String(number) });
   return <>
-    <PageHeader title="Companies" description="Manage contacts, membership and event history." actions={<Link className="workspace-button" href="/staff/review">Review guest companies</Link>} />
+    <PageHeader title="Companies" description="Manage contacts, membership and event history." actions={<>
+      <Link className="workspace-button workspace-secondary" href="/staff/review">Review guest companies</Link>
+      <Editor action="add" title="Add company" initial={params.create==="1"}><CompanyForm/></Editor>
+    </>} />
     <Notice code={params.notice} />
-    <details open={params.create === "1" || Boolean(params.notice)}><summary>Add a company</summary><CompanyForm /></details>
     <Panel>
       <form className="workspace-form workspace-filter" method="get" action="/staff/crm">
         <label>Find company or contact<input name="q" defaultValue={q} placeholder="Name, alias, email, USDOT or member number" maxLength={160} /></label>

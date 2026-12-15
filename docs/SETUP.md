@@ -3,7 +3,7 @@
 ## Three distinct environments
 
 - **Local practice** is available through `npm run demo`. See the [practice walkthrough](../README.md). No real data, sign-in, API credentials, charges or email. The practice staff identity can only access disposable data. The demo fails closed in development if Neon is configured. The production build ignores the practice switch.
-- **Neon development** uses verified staff accounts and a dedicated database. Supply DATABASE_URL, NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET and ITA_STAFF_EMAILS via private settings. Run `npm run db:migrate` on an isolated database before testing. Migrations 001–007 run in one transaction. The Vercel prebuild hook also applies them when configured. Verify separate branches and backups before deploying. Never run the practice fixtures against Neon.
+- **Neon development** uses verified staff accounts and a dedicated database. Supply DATABASE_URL, NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET and ITA_STAFF_EMAILS via private settings. Run `npm run db:migrate` on an isolated database before testing. Migrations 001–008 run in one transaction. The Vercel prebuild hook also applies them when configured. Verify separate branches and backups before deploying. Never run the practice fixtures against Neon.
 - **Intuit sandbox** is the only API environment implemented. No public or staff action sends an invoice, payment, customer, credit or refund to Intuit. Live payment and settlement remain disconnected. An existing external registration URL still takes priority.
 
 ## Staff access

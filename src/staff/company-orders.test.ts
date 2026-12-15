@@ -44,7 +44,7 @@ test("practice checkout, staff decisions and catalog updates enforce order and i
   const db = new PGlite();
   t.after(()=>db.close());
   const sql = (file:string) => readFile(new URL("../../db/"+file+".sql",import.meta.url),"utf8");
-  for (const file of ["001-events","002-staff-workspace","003-banner-media","004-event-registration-url","005-company-orders"]) {
+  for (const file of ["001-events","002-staff-workspace","003-banner-media","004-event-registration-url","005-company-orders","008-offer-details"]) {
     await db.exec(await sql(file));
   }
   const snapshot = {realm:"555",companies:[{id:"101",name:"Test customer",city:"City",region:"IL"}],

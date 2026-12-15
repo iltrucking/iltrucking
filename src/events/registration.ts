@@ -6,7 +6,7 @@ import { eventTimezone } from "./model";
 
 export async function publicRegistrationOffers(slug: string): Promise<PublicOffer[]> {
   return await database().query(`
-    select o.id,o.name,o.revision,o.kind,o.seats_per_unit,o.price_cents,
+    select o.id,o.name,o.description,o.revision,o.kind,o.seats_per_unit,o.price_cents,
       o.unit_limit - coalesce(sum(r.units),0)::int
         - (select count(*)::int from public.ita_booth_spaces s where s.offer_id=o.id and s.registration_id is null) as remaining
     from public.ita_event_offers o join public.ita_events e on e.id=o.event_id

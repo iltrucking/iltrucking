@@ -42,9 +42,10 @@ export function RegistrationForm({ action, offers, practice }: {
           const units = qty[o.id] ?? 0;
           const change = (amount: number) => setQty({ ...qty, [o.id]: Math.min(available,Math.max(0,Math.trunc(amount))) });
           return <div className="booking-offer" key={o.id}>
-            <div><label htmlFor={o.id}>{o.name}</label>
+            <div className="booking-info"><label htmlFor={o.id}>{o.name}</label>
+              {o.description && <p className="booking-description">{o.description}</p>}
               <small>{o.price_cents ? money(o.price_cents) : "Free"} · {o.seats_per_unit ? seats(o.seats_per_unit) + " included" : "No seats included"}
-              {o.remaining !== null && o.remaining > 0 && o.remaining <= 10 ? " · " + o.remaining + " left" : ""}</small>
+              {o.remaining !== null && o.remaining > 0 && (o.kind === "sponsorship" || o.remaining <= 10) ? " · " + o.remaining + " available" : ""}</small>
             </div>
             <input type="hidden" name={"rev-" + o.id} value={o.revision} />
             {available ? <div className="booking-stepper">

@@ -22,6 +22,8 @@ insert into ita_event_offers(event_id,name,kind,seats_per_unit,price_cents,unit_
  cross join (values ('Conference admission','attendee',1,15000,150,'101'),('Gold sponsorship','sponsorship',2,100000,10,'102'),
  ('Exhibit booth','exhibitor',0,40000,20,'103'),('Table of eight','table or team',8,120000,15,'104')) t(name,kind,seats,price,units,item)
  where e.slug='practice';
+update ita_event_offers set description='Logo placement on the event website and recognition during opening remarks.'
+ where kind='sponsorship' and event_id=(select id from ita_events where slug='practice');
 insert into ita_event_offers(event_id,name,kind,seats_per_unit,price_cents,updated_by)
  select id,'Workshop admission','attendee',1,0,'demo' from ita_events where slug='workshop';
 do $$

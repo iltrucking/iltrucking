@@ -10,8 +10,18 @@
 .builder-inspector{padding:.85rem;display:grid;gap:.8rem}
 .builder-inspector .workspace-form input[type=file]{padding:.34rem;font-size:.8rem}
 .builder-inspector .workspace-form button:disabled{opacity:.55;cursor:wait}
-.builder-inspector .builder-history{padding:.65rem;margin:0}
 .builder-inspector .workspace-quiet{justify-self:start;color:var(--staff-accent);padding:.25rem 0}
 .builder-page-filter label:first-child{flex:0 1 26rem}
 @media (max-width:1100px){.builder{grid-template-columns:minmax(0,1fr) minmax(225px,265px)}}
 @media (max-width:870px){.builder{grid-template-columns:minmax(0,1fr)}.builder-toolbar{align-items:flex-start}.builder-stage{padding:.45rem}}
+
+.element-list {position:relative;display:grid;max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:9px;scrollbar-width:thin;}
+.element-list button {display:grid;gap:3px;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px;line-height:1.45;min-width:0}
+.element-list button:last-child {border-bottom:0}
+.element-list button:hover {background:var(--hover)}
+.element-list button[aria-pressed=true] {background:var(--tint);box-shadow:inset 3px 0 0 var(--blue)}
+.element-list button:focus-visible {outline-offset:-3px}
+.element-list button strong {font-size:12px;color:var(--blue)}
+.element-list p {padding:10px}
+.workspace .builder-inspector .revision-option {padding:14px 0;border-bottom:1px solid var(--line);}
+.workspace .builder-inspector .revision-option input[type=radio] {width:16px;min-height:16px;padding:0;accent-color:var(--blue)}

@@ -1,0 +1,217 @@
+.workspace .record-editor {
+  --inset: clamp(18px, 3vw, 30px);
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(100%, 560px);
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  border: 0;
+  overflow: hidden;
+  background: white;
+  color: var(--ink);
+  box-shadow: -18px 0 65px #0d264329;
+  font: 14px/1.5 var(--body);
+  text-align: left;
+}
+.record-editor[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.record-editor::backdrop {
+  background: #0f203c66;
+  backdrop-filter: blur(2px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .record-editor[open] {
+    animation: editor-arrive 0.18s ease-out;
+  }
+  @keyframes editor-arrive {
+    from {
+      transform: translateX(6%);
+      opacity: 0.6;
+    }
+  }
+}
+.editor-head,
+.record-heading,
+.record-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.editor-head {
+  padding: 22px var(--inset);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: nowrap;
+}
+.workspace .editor-head h2 {
+  font-size: 22px;
+  margin: 0;
+}
+.editor-head p {
+  margin: 0.24rem 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.editor-head .ita-icon {
+  border-radius: 9px;
+  background: var(--soft);
+  flex: none;
+}
+.editor-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 24px var(--inset) 0;
+  scroll-padding: 20px 0 105px;
+}
+.editor-body > div:only-child {
+  min-height: 100%;
+}
+.editor-body .workspace-form:only-child {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.editor-body .workspace-form > * {
+  flex: none;
+}
+.editor-body .workspace-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.editor-body .workspace-form :is(input:not([type="checkbox"]), select, textarea) {
+  min-height: 43px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.editor-body .workspace-form :is(input, textarea, select):focus-visible {
+  outline: 0;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px #155ed81a;
+}
+.editor-body .workspace-form label {
+  font-size: 13px;
+  gap: 6px;
+}
+.editor-body .workspace-form .workspace-check {
+  gap: 9px;
+}
+.editor-body .workspace-form .workspace-help {
+  line-height: 1.45;
+}
+.editor-body h3 {
+  margin: 0 0 6px;
+}
+.editor-body section + section {
+  margin-top: 23px;
+  padding: 23px 0;
+  border-top: 1px solid var(--line);
+}
+.editor-body pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.editor-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: white;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: auto calc(-1 * var(--inset)) 0;
+  padding: 17px var(--inset) max(17px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+.editor-actions .workspace-button {
+  min-height: 42px;
+  padding-inline: 19px;
+}
+.workspace .editor-danger-outline {
+  background: white;
+  border-color: #eacfd5;
+  color: #ac2137;
+}
+.workspace .editor-danger-outline:hover {
+  background: var(--redbg);
+}
+.workspace .editor-danger {
+  background: #b92640;
+  border-color: #b92640;
+}
+.workspace .editor-danger:hover {
+  background: #97172d;
+}
+.record-heading h2,
+.record-line h3 {
+  margin: 0;
+}
+.record-heading p,
+.record-line p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.record-heading + .record-line,
+.record-line + .record-line {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 14px;
+}
+.record-line > div:first-child {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.record-line .tag {
+  margin-left: 7px;
+}
+.company-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  gap: 16px;
+  margin: 18px 0 0;
+}
+.company-info dt {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+}
+.company-info dd {
+  margin: 4px 0 0;
+  font-weight: 560;
+  white-space: pre-line;
+}
+.company-info > .full {
+  grid-column: 1/-1;
+}
+@media (max-width: 600px) {
+  .editor-body .workspace-form :is(input:not([type="checkbox"]), select, textarea) {
+    font-size: 16px;
+  }
+  .editor-head {
+    padding-block: 16px;
+  }
+  .editor-body {
+    padding-top: 18px;
+  }
+  .editor-head h2 {
+    font-size: 20px;
+  }
+  .editor-actions .workspace-button {
+    padding-inline: 11px;
+  }
+}
+@media (max-width: 420px) {
+  .editor-body .workspace-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

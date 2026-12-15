@@ -93,18 +93,26 @@
 .staff-login .event-button:hover {
   background: #104dae;
 }
-.staff-login .staff-login-card details {
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  padding: 1.3rem 0 0;
+.staff-login .sign-in-options {
+  display: grid;
+  justify-items: start;
+  gap: 0.9rem;
+  padding: 1.25rem 0 0;
   border-top: 1px solid #e4e9f1;
-  font-size: 0.86rem;
-  color: #354b67;
 }
-.staff-login details form + form {
+.staff-login .sign-in-options a:not(.event-button) {
+  color: #354b67;
+  font-weight: 600;
+  font-size: 0.86rem;
+  text-decoration: none;
+}
+.staff-login .sign-in-options a:not(.event-button):hover {
+  color: #1453b6;
+  text-decoration: underline;
+}
+.staff-login form + form {
   border-top: 1px solid #e4e9f1;
-  padding-top: 1rem;
+  padding-top: 1.2rem;
 }
 .staff-login .event-actions {
   display: grid;
@@ -135,13 +143,6 @@
   }
 }
 
-.staff-login .staff-login-card details + details {
-  border-top: 0;
-  padding-top: 0.88rem;
-}
-.staff-login .staff-login-card summary:hover {
-  color: #1453b6;
-}
 .staff-login .staff-login-card [role="alert"] {
   color: #97152a;
   font-weight: 500;
@@ -223,7 +224,7 @@
 .staff-login .access-sent svg {
   color: #145de5;
 }
-.staff-login :is(summary, button, a):focus-visible {
+.staff-login :is(button, a):focus-visible {
   outline: 3px solid #135fe4;
   outline-offset: 4px;
 }

@@ -8,13 +8,12 @@ import { requireStaff } from "../../../src/staff/guard";
 import { companyFields, contactFields, saveCompany, saveContact } from "../../../src/staff/crm";
 import {
   attendeeFields,
-  offerFields,
   registrationFields,
   saveAttendee,
   saveOffer,
   saveRegistration,
 } from "../../../src/staff/registrations";
-import { editKey, integer, text, uuid, isoDate, oneOf } from "../../../src/staff/fields";
+import { editKey, offerFields, integer, text, uuid, isoDate, oneOf } from "../../../src/staff/fields";
 import { allowedBannerImage, readPageEdits, snapshotHtml, snapshotPath } from "../../../src/staff/snapshot";
 import { announcementPath, bannerFromSnapshot, readBanner } from "../../../src/staff/banner";
 import { bannerImageAvailable } from "../../../src/staff/banner-media";
@@ -70,15 +69,25 @@ export async function saveContactAction(form: FormData) {
 export async function saveOfferAction(form: FormData) {
   const user = await requireStaff();
   const event = parsedId(form, "event_id", "/staff/events");
-  const route = "/staff/events/" + event + "/registrations?area=types";
-  let saved;
   try {
-    saved = await saveOffer(event, offerFields(form), user.id, editKey(form));
+    const saved = await saveOffer(event, offerFields(form), user.id, editKey(form));
+    if (!saved) return "This item was edited by someone else. Close the editor and refresh to see their changes.";
   } catch (error) {
-    redirect(route + "&notice=" + databaseNotice(error));
+    const code = error instanceof Error && "code" in error ? error.code : "";
+    if (code === "P0007")
+      return "Quantity cannot be lower than the number already booked. Refresh to see the latest bookings.";
+    if (code === "P0008") return "A booked sponsorship cannot change categories. Create a separate item instead.";
+    const notice = databaseNotice(error);
+    if (notice === "duplicate")
+      return "An item with this title already exists for this event. Choose another title.";
+    if (notice === "booth-conflict")
+      return "Check booth holds, bookings and assignments before changing the quantity or category.";
+    if (notice === "invalid") return "Check the title, description, price and quantity. Use a price like 250.00.";
+    return "This item couldn’t be saved. Please try again.";
   }
   revalidatePath("/staff", "layout");
-  redirect(route + "&notice=" + (saved ? "saved" : "conflict"));
+  revalidatePath("/events/[slug]/register", "page");
+  return null;
 }
 
 export async function saveRegistrationAction(form: FormData) {

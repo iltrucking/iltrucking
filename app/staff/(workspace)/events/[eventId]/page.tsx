@@ -88,10 +88,15 @@ export default async function EventDetails({
           )}
           {types.map((o) => (
             <Link className="roster-row" key={o.id} href={href + "?area=types&type=" + o.id}>
-              <strong>{o.name}</strong>
+              <span className="pair">
+                <strong>{o.name}</strong>
+                {o.description && <small>{o.description}</small>}
+              </span>
               <small>
                 {o.price_cents == null ? "Price needed" : usd(o.price_cents)} · {o.reserved_units}
                 {o.unit_limit ? " / " + o.unit_limit : ""} booked
+                {o.unit_limit !== null &&
+                  " · " + Math.max(0, o.unit_limit - o.reserved_units - o.held_units) + " available"}
               </small>
             </Link>
           ))}

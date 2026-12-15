@@ -1,3 +1,4 @@
+import { Editor,EditorActions } from "../../editor";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { database } from "../../../../../src/database";
@@ -47,18 +48,20 @@ export default async function OrderDetail({ params,searchParams }: {
     </Panel>
     <Panel title="QuickBooks invoice preview">
       <p className="workspace-help">Local preview only. No invoice or payment has been sent to QuickBooks.</p>
-      {preview.reason ? <p className="workspace-subsection">{preview.reason}</p> : <details>
-        <summary>{order.customer_name} · {usd(preview.prepared!.subtotalCents)} · View invoice data</summary>
+      {preview.reason ? <p className="workspace-subsection">{preview.reason}</p> : <div className="record-line workspace-subsection">
+        <strong>{order.customer_name} · {usd(preview.prepared!.subtotalCents)}</strong>
+        <Editor title="Invoice data" subtitle={order.customer_name??undefined} trigger="View invoice data" action="view">
         <pre style={{overflow:"auto"}}>{JSON.stringify(JSON.parse(preview.prepared!.body),null,2)}</pre>
-      </details>}
+      </Editor></div>}
     </Panel>
-    {!order.cancelled_at && <details>
-      <summary>Cancel registration</summary>
+    {!order.cancelled_at&&<Panel><div className="record-heading">
+      <div><h2>Cancel registration</h2><p>Releases every seat and item in this order.</p></div>
+      <Editor title="Cancel registration" trigger="Cancel order" action="danger" subtitle={order.name??order.submitted_name}>
       <form className="workspace-form" action={cancelOrderAction}>
         <input type="hidden" name="order_id" value={id}/>
         <label className="workspace-check"><input type="checkbox" name="verified" required />Release all seats and items for this order</label>
-        <div><button className="workspace-button">Cancel order</button></div>
+        <EditorActions danger>Confirm cancellation</EditorActions>
       </form>
-    </details>}
+    </Editor></div></Panel>}
   </>;
 }

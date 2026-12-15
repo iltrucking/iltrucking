@@ -1,6 +1,7 @@
 import { database } from "../../../../../src/database";
 import type { Company } from "../../../../../src/staff/crm";
-import { RecordKey } from "../../components";
+import { Editor } from "../../editor";
+import { Panel, RecordKey } from "../../components";
 import { companyLinkAction } from "../../mutations";
 
 export async function CompanyLinks({ company, query }: { company: Company; query?: string }) {
@@ -13,9 +14,10 @@ export async function CompanyLinks({ company, query }: { company: Company; query
         or public.ita_company_key(q.name)=public.ita_company_key($2))))
       order by q.name,q.id limit 20`,[company.customer_id,term]),
   ]);
-  return <details open={query !== undefined}>
-    <summary>Company matching · {aliases.length} {aliases.length===1?"alias":"aliases"} · {company.customer_id ? "Sandbox #"+company.customer_id : "No QBO link"}</summary>
-    <div className="workspace-grid">
+  return <Panel>
+    <div className="record-heading">
+      <div><h2>Company matching</h2><p>{aliases.length?aliases.map(row=>row.name).join(", "):"No aliases"} · {company.customer_id?"QuickBooks sandbox #"+company.customer_id:"No QuickBooks link"}</p></div>
+      <Editor title="Company matching" subtitle={company.name} trigger="Manage matches" initial={query!==undefined}>
       <section>
         <h3>Approved aliases</h3>
         <p className="workspace-note">Alternate names help reviewers. They stay private.</p>
@@ -48,6 +50,7 @@ export async function CompanyLinks({ company, query }: { company: Company; query
           <div><button name="intent" className="workspace-button" value={company.customer_id ? "unlink":"map"}>{company.customer_id?"Unlink locally":"Link customer"}</button></div>
         </form> : <p className="workspace-help">No match in the local sandbox catalog. Try a shorter name or refresh the catalog.</p>}
       </section>
+      </Editor>
     </div>
-  </details>;
+  </Panel>;
 }

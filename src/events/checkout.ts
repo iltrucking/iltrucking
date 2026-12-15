@@ -1,7 +1,7 @@
 import { email, integer, isUuid, text, uuid } from "../staff/fields.ts";
 
 export type PublicOffer = {
-  id: string; name: string; revision: number; kind: string; seats_per_unit: number;
+  id: string; name: string; description: string; revision: number; kind: string; seats_per_unit: number;
   price_cents: number; remaining: number | null;
 };
 export type DirectoryEntry = { directory_id: string; name: string; city: string; region: string };

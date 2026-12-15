@@ -1,121 +1,94 @@
 import Link from "next/link";
-import { ArrowUpRight, Handshake } from "lucide-react";
+import { ArrowUpRight, Info } from "lucide-react";
 import { database } from "../../../../../../src/database";
 import type { Offer, Registration } from "../../../../../../src/staff/registrations";
 import { usd } from "../../../../../../src/staff/orders";
 import { localDemo } from "../../../../../../src/demo";
 import { Empty, Panel } from "../../../components";
 import { BoothMap, type Space } from "./booths";
-import { OfferForm } from "./forms";
+import { Catalog } from "./catalog";
 
 type Data = { eventId: string; offers: Offer[]; registrations: Registration[] };
-export async function Types({
+export async function Products({
   eventId,
   offers,
+  registrations,
   external,
   type,
   kind,
-}: {
-  eventId: string;
-  offers: Offer[];
+  sponsors,
+}: Data & {
   external: boolean;
   type?: string;
   kind?: string;
+  sponsors: boolean;
 }) {
   const items = (await database().query(
     "select id,name,income_name from public.ita_qbo_items where active order by name",
     [],
   )) as { id: string; name: string; income_name: string }[];
-  return (
-    <Panel title="Pricing & registration types">
-      {!localDemo() && !external && (
-        <p className="workspace-notice">
-          Enter 0 to accept free registrations online. For paid sales,{" "}
-          <Link href={"/staff/events/" + eventId + "?edit=1"}>add an external registration link</Link> until
-          QuickBooks is connected.
-        </p>
-      )}
-      <p className="workspace-help">
-        Create a separate type for each ticket, team, sponsor level or booth category. Set a unit limit for booths
-        to enable the assignment map.
-      </p>
-      <div className="workspace-subsection">
-        <details open={!offers.length || !!kind} key={kind ?? "new"}>
-          <summary>Add a registration type</summary>
-          <OfferForm
-            items={items}
-            event={eventId}
-            kind={kind === "exhibitor" || kind === "sponsorship" ? kind : undefined}
-          />
-        </details>
-        {offers.map((o) => (
-          <details key={o.id} open={o.id === type}>
-            <summary>
-              {o.name} · {o.price_cents == null ? "Price needed" : usd(o.price_cents)} · {o.reserved_units}
-              {o.unit_limit ? " / " + o.unit_limit : ""} booked
-              {!o.active
-                ? " · Retired"
-                : o.price_cents && o.price_cents > 0 && !items.some((i) => i.id === o.item_id)
-                  ? " · Item needed"
-                  : ""}
-            </summary>
-            <OfferForm items={items} event={eventId} offer={o} />
-          </details>
-        ))}
-      </div>
-    </Panel>
-  );
-}
-export function Sponsors({ eventId, offers, registrations }: Data) {
-  const levels = offers.filter((o) => o.kind === "sponsorship");
+  const products = sponsors ? offers.filter((o) => o.kind === "sponsorship") : offers;
+  const rows = registrations
+    .filter((r) => r.kind === "sponsorship" && r.status !== "cancelled")
+    .sort((a, b) => a.offer_name.localeCompare(b.offer_name));
   const href = "/staff/events/" + eventId + "/registrations";
   return (
     <>
-      <div className="section-heading-staff">
-        <h2>Sponsorships</h2>
-        <Link className="workspace-button workspace-secondary" href={href + "?area=types&kind=sponsorship"}>
-          Add sponsor level
-        </Link>
-      </div>
-      {!levels.length && (
-        <Panel>
-          <Empty>Create a sponsorship level to start tracking companies, packages and availability.</Empty>
-        </Panel>
-      )}
-      {levels.map((o) => {
-        const rows = registrations.filter((r) => r.offer_id === o.id && r.status !== "cancelled");
-        return (
-          <Panel key={o.id}>
-            <div className="section-heading-staff">
-              <h2>
-                <Handshake size={20} /> {o.name}
-              </h2>
-              <Link href={href + "?area=types&type=" + o.id}>
-                {o.reserved_units}
-                {o.unit_limit ? " / " + o.unit_limit : ""} booked · Edit level
-              </Link>
-            </div>
-            {!rows.length && <Empty>No bookings at this level yet.</Empty>}
-            {rows.map((r) => (
+      <Catalog
+        key={sponsors ? "sponsors" : "types"}
+        eventId={eventId}
+        sponsors={sponsors}
+        offers={products}
+        items={items}
+        type={type}
+        kind={kind}
+      >
+        {external ? (
+          <p className="catalog-note">
+            <Info size={17} />
+            <span>Registration uses an external website. Quantities reflect ITA bookings only.</span>
+          </p>
+        ) : (
+          !localDemo() && (
+            <p className="catalog-note">
+              <Info size={17} />
+              <span>
+                Free items can be booked here. For paid items,{" "}
+                <Link href={"/staff/events/" + eventId + "?edit=1"}>add an external registration link</Link> until
+                QuickBooks payments are connected.
+              </span>
+            </p>
+          )
+        )}
+      </Catalog>
+      {sponsors && (
+        <Panel title="Sponsor bookings">
+          {!rows.length ? (
+            <Empty>No sponsor bookings yet.</Empty>
+          ) : (
+            rows.map((r) => (
               <Link
                 className="roster-row"
-                href={r.order_id ? "/staff/orders/" + r.order_id : href + "?booking=" + r.id + "#" + r.id}
+                href={r.order_id ? "/staff/orders/" + r.order_id : href + "?booking=" + r.id}
                 key={r.id}
               >
-                <div className="pair">
+                <span className="pair">
                   <strong>{r.company_name || r.purchaser_name}</strong>
-                  <small>{[r.purchaser_name, r.purchaser_email].filter(Boolean).join(" · ")}</small>
-                </div>
-                <span>
-                  {r.units} × {r.unit_price_cents == null ? "Not priced" : usd(r.unit_price_cents)}
+                  <small>
+                    {r.offer_name} · {r.units} ×{" "}
+                    {r.unit_price_cents == null ? "Not priced" : usd(r.unit_price_cents)}
+                  </small>
+                  {r.company_name && (
+                    <small>{[r.purchaser_name, r.purchaser_email].filter(Boolean).join(" · ")}</small>
+                  )}
                 </span>
                 <span className={"tag " + (r.status === "confirmed" ? "teal" : "amber")}>{r.status}</span>
                 <ArrowUpRight size={16} />
               </Link>
-            ))}
-          </Panel>
-        );
-      })}
+            ))
+          )}
+        </Panel>
+      )}
     </>
   );
 }
