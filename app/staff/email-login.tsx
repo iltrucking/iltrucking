@@ -86,7 +86,7 @@ export function EmailLogin({ links }: { links: boolean }) {
     <>
       <p className="access-hint">
         {useCode
-          ? "We’ll email you a one-time code. No password needed."
+          ? "We’ll email you a one-time code to enter here."
           : "Open a one-time link in your email to go straight to the staff dashboard."}
       </p>
       <form action={submit} className="event-form" aria-busy={pending}>
@@ -106,7 +106,7 @@ export function EmailLogin({ links }: { links: boolean }) {
         </label>
         {state.error === "address" && <p role="alert">Enter a valid staff email address.</p>}
         {state.error === "send" && state.method === (useCode ? "code" : "link") && (
-          <p role="alert">We couldn’t send that email. Try again in a minute or use your password.</p>
+          <p role="alert">We couldn’t send that email. Try again in a minute.</p>
         )}
         <button className="event-button staff-email-button" disabled={pending}>
           <Mail size={18} aria-hidden="true" />
@@ -118,6 +118,7 @@ export function EmailLogin({ links }: { links: boolean }) {
           {useCode ? "Use an email link instead" : "Use a one-time code instead"}
         </button>
       )}
+      <p className="access-note">Only approved staff email addresses can access this workspace.</p>
     </>
   );
 }

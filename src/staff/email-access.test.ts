@@ -3,7 +3,10 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import {
+  allowsStaffSession,
   approvedEmail,
+  emailSessionProof,
+  staffProofName,
   claimEmailSql,
   completeMagicLink,
   emailAccess,
@@ -13,6 +16,7 @@ import {
   supportsMagicLinks,
 } from "./email-access.ts";
 
+const secret = "staff-email-test-secret".repeat(2);
 const origin = () => "https://iltrucking.vercel.app";
 const email = "staff@example.org";
 const approved = (candidate: string) => approvedEmail(candidate, " STAFF@EXAMPLE.ORG , other@example.org, ");
@@ -182,7 +186,7 @@ test("Neon link completion requires a fresh verified staff session and discards 
     response.headers.append("set-cookie", "unrelated=other; Path=/");
     return response;
   };
-  const result = await completeMagicLink(request, { origin, approved, exchange });
+  const result = await completeMagicLink(request, { origin, secret, approved, exchange });
   assert.equal(requests[0].headers.get("cookie"), challenge);
   assert.equal(requests[0].headers.get("origin"), origin());
   assert.equal(requests[0].url, callback + "?" + verifier + "=once&disableCookieCache=true");
@@ -192,9 +196,28 @@ test("Neon link completion requires a fresh verified staff session and discards 
   assert.equal(result.headers.get("referrer-policy"), "no-referrer");
   assert.deepEqual(
     result.headers.getSetCookie().filter((c) => !c.includes("Max-Age=0")),
-    [token],
+    [
+      token,
+      staffProofName + "=" + emailSessionProof(email, "test", secret) + "; Path=/; HttpOnly; Secure; SameSite=Lax",
+    ],
   );
-  assertDenied(await completeMagicLink(request, { origin, approved, exchange }));
+  assertDenied(await completeMagicLink(request, { origin, secret, approved, exchange }));
+});
+
+test("The staff proof requires the same approved verified address and the same email session", () => {
+  const proof = emailSessionProof(email, "current-token", secret);
+  assert.ok(allowsStaffSession(user, "current-token", proof, secret, approved));
+  assert.ok(!allowsStaffSession(user, "current-token", undefined, secret, approved));
+  assert.ok(!allowsStaffSession(user, "current-token", "0".repeat(64), secret, approved));
+  assert.ok(!allowsStaffSession(user, "older-token", proof, secret, approved));
+  assert.ok(!allowsStaffSession(user, undefined, proof, secret, approved));
+  assert.ok(!allowsStaffSession(user, "current-token", proof, secret, () => false));
+  assert.ok(
+    !allowsStaffSession({ ...user, email: "other@example.org" }, "current-token", proof, secret, approved),
+  );
+  assert.ok(!allowsStaffSession({ ...user, emailVerified: false }, "current-token", proof, secret, approved));
+  assert.ok(!proof.includes(email));
+  assert.ok(!proof.includes("current-token"));
 });
 
 test("Missing, expired, mismatched and unauthorized sign-ins never install a session", async () => {
@@ -205,17 +228,32 @@ test("Missing, expired, mismatched and unauthorized sign-ins never install a ses
     return validSession();
   };
   for (const suffix of ["", query + "&error=expired", query + "&" + verifier + "=other"]) {
-    assertDenied(await completeMagicLink(new Request(callback + suffix), { origin, approved, exchange }));
+    assertDenied(await completeMagicLink(new Request(callback + suffix), { origin, secret, approved, exchange }));
   }
   assertDenied(
-    await completeMagicLink(new Request(callback + query, { method: "HEAD" }), { origin, approved, exchange }),
+    await completeMagicLink(new Request(callback + query, { method: "HEAD" }), {
+      origin,
+      secret,
+      approved,
+      exchange,
+    }),
   );
   assert.equal(exchanges, 0);
   const request = new Request(callback + query);
-  assertDenied(await completeMagicLink(request, { origin, approved: () => false, exchange }));
+  assertDenied(await completeMagicLink(request, { origin, secret, approved: () => false, exchange }));
   for (const response of [
     Response.json(null),
     Response.json({ session, user }),
+    Response.json({ session, user }, { headers: { "set-cookie": token.replace("=test;", "=;") } }),
+    Response.json(
+      { session, user },
+      {
+        headers: [
+          ["set-cookie", token],
+          ["set-cookie", token],
+        ],
+      },
+    ),
     new Response(null, { status: 401 }),
     ...[
       { ...user, email: "outsider@example.org" },
@@ -223,6 +261,6 @@ test("Missing, expired, mismatched and unauthorized sign-ins never install a ses
       { ...user, id: "another" },
     ].map((user) => Response.json({ session, user }, { headers: { "set-cookie": token } })),
   ]) {
-    assertDenied(await completeMagicLink(request, { origin, approved, exchange: async () => response }));
+    assertDenied(await completeMagicLink(request, { origin, secret, approved, exchange: async () => response }));
   }
 });

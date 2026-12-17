@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   return completeMagicLink(request, {
     origin: () => staffOrigin(process.env),
+    secret: process.env.NEON_AUTH_COOKIE_SECRET ?? "",
     approved: (email) => authConfigured() && emailAllowed(email),
     exchange: (request) =>
       eventAuth()

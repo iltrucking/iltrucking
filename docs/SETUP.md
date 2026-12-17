@@ -8,9 +8,9 @@
 
 ## Staff access
 
-1. The linked Vercel project supplies `DATABASE_URL` and `NEON_AUTH_BASE_URL`. Set a random `NEON_AUTH_COOKIE_SECRET` of at least 32 characters as a sensitive variable. Set `ITA_STAFF_EMAILS` to the comma-separated list of individual staff addresses. Redeploy when adding or removing staff. The app checks the list again when someone opens a link and on protected requests.
+1. The linked Vercel project supplies `DATABASE_URL` and `NEON_AUTH_BASE_URL`. Set a random `NEON_AUTH_COOKIE_SECRET` of at least 32 characters as a sensitive variable. Store `ITA_STAFF_EMAILS` as a Vercel Secret containing the comma-separated list of individual staff addresses. Manage Production and Preview separately. To add or remove staff, replace the complete list in the appropriate environment and redeploy. The app checks the list again when someone opens a link and on protected requests.
 2. In the corresponding Neon branch, enable **Magic Link** under **Settings → Better Auth**. Add `https://iltrucking.vercel.app` as a trusted domain. For another deployment, use the exact HTTPS origin and set `ITA_STAFF_ORIGIN` if it differs from the Vercel project URL. If Magic Link registration is disabled for new users, provision their Neon accounts first.
-3. Start at `/staff`. The app checks the branch's enabled sign-in methods. If it cannot confirm Magic Link support it offers an emailed code. Keep email OTP available for staff who have trouble with links. Existing password sign-in remains available.
+3. Start at `/staff`. The app checks the branch's enabled sign-in methods. If it cannot confirm Magic Link support it offers an emailed code. Keep email OTP available for staff who have trouble with links. The staff site accepts one-time links and emailed sign-in codes only. It has no account setup or password form. Staff must use a fresh link or code when switching from a previous sign-in method.
 
 Neon manages link expiration and single use. If a link has expired or was already opened, request a new one. The app limits sign-in emails to one request per minute per approved mailbox. The database stores a keyed hash and timestamp for that limit. Keep links and sign-in codes private.
 

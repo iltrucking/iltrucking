@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 export type EmailMethod = "link" | "code";
 export type EmailState = {
@@ -17,6 +17,34 @@ export function staffAddress(value: unknown) {
 export function approvedEmail(value: unknown, list: string | undefined) {
   const email = staffAddress(value);
   return Boolean(email && list?.split(",").some((entry) => staffAddress(entry) === email));
+}
+
+export const neonTokenName = "__Secure-neon-auth.session_token";
+export const staffProofName = "__Host-ita-staff";
+
+// An approved Neon identity may have an older password session. Bind the
+// staff cookie to the exact session issued by one of our two email flows.
+// The token and the address stay out of the proof itself.
+export function emailSessionProof(email: string, token: string, secret: string) {
+  const address = staffAddress(email);
+  if (!address || !token || secret.length < 32) throw new Error("Invalid staff session");
+  return createHmac("sha256", secret)
+    .update("ita-staff-email-session-v1:")
+    .update(JSON.stringify([address, token]))
+    .digest("hex");
+}
+
+export function allowsStaffSession(
+  user: { email: string; emailVerified: boolean } | null | undefined,
+  token: string | undefined,
+  proof: string | undefined,
+  secret: string,
+  approved: (email: string) => boolean,
+) {
+  if (!token || !proof || !/^[a-f0-9]{64}$/.test(proof) || user?.emailVerified !== true || !approved(user.email))
+    return false;
+  const expected = emailSessionProof(user.email, token, secret);
+  return timingSafeEqual(Buffer.from(proof), Buffer.from(expected));
 }
 
 // Never use a caller-supplied return URL, Host or forwarded host to build an email.
@@ -128,6 +156,7 @@ export async function completeMagicLink(
   request: Request,
   options: {
     origin: () => string;
+    secret: string;
     approved: (email: string) => boolean;
     exchange: (request: Request) => Promise<Response>;
   },
@@ -181,7 +210,12 @@ export async function completeMagicLink(
     )
       return invalid();
     const cookies = response.headers.getSetCookie().filter((c) => c.startsWith("__Secure-neon-auth."));
-    if (!cookies.some((c) => /^__Secure-neon-auth\.session_token=[^;]+;/.test(c))) return invalid();
+    const prefix = neonTokenName + "=";
+    const tokens = cookies.filter((c) => c.startsWith(prefix));
+    if (tokens.length !== 1) return invalid();
+    // Match the value Next.js reads from the next request's cookie jar.
+    const token = decodeURIComponent(tokens[0].slice(prefix.length).split(";")[0]);
+    const proof = emailSessionProof(user.email, token, options.secret);
     const success = redirect("/staff/dashboard");
     if (!cookies.some((c) => c.startsWith("__Secure-neon-auth.local.session_data="))) {
       success.headers.append(
@@ -190,6 +224,10 @@ export async function completeMagicLink(
       );
     }
     for (const cookie of cookies) success.headers.append("Set-Cookie", cookie);
+    success.headers.append(
+      "Set-Cookie",
+      staffProofName + "=" + proof + "; Path=/; HttpOnly; Secure; SameSite=Lax",
+    );
     return success;
   } catch {
     return invalid();

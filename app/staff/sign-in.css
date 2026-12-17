@@ -93,34 +93,12 @@
 .staff-login .event-button:hover {
   background: #104dae;
 }
-.staff-login .sign-in-options {
-  display: grid;
-  justify-items: start;
-  gap: 0.9rem;
-  padding: 1.25rem 0 0;
+.staff-login .access-note {
+  margin: 0;
   border-top: 1px solid #e4e9f1;
-}
-.staff-login .sign-in-options a:not(.event-button) {
-  color: #354b67;
-  font-weight: 600;
-  font-size: 0.86rem;
-  text-decoration: none;
-}
-.staff-login .sign-in-options a:not(.event-button):hover {
-  color: #1453b6;
-  text-decoration: underline;
-}
-.staff-login form + form {
-  border-top: 1px solid #e4e9f1;
-  padding-top: 1.2rem;
-}
-.staff-login .event-actions {
-  display: grid;
-  gap: 0.7rem;
-}
-.staff-login .event-actions button + button {
-  background: #eaf1ff;
-  color: #194da6;
+  padding-top: 1.15rem;
+  color: #52637d;
+  font-size: 0.84rem;
 }
 .staff-login [role="status"] {
   background: #eff5ff;

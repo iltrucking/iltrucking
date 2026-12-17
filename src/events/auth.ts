@@ -1,5 +1,13 @@
 import "server-only";
-import { approvedEmail, supportsMagicLinks, type EmailProvider } from "../staff/email-access";
+import { cookies } from "next/headers";
+import {
+  allowsStaffSession,
+  approvedEmail,
+  neonTokenName,
+  staffProofName,
+  supportsMagicLinks,
+  type EmailProvider,
+} from "../staff/email-access";
 import { localDemo } from "../demo";
 import { createNeonAuth } from "@neon/auth/next/server";
 
@@ -35,21 +43,20 @@ export function eventAuth() {
   const secret = process.env.NEON_AUTH_COOKIE_SECRET;
   if (!baseUrl || !secret) throw new Error("Staff sign-in is not configured.");
   const auth = createNeonAuth({ baseUrl, cookies: { secret, sessionDataTtl: 30 }, logLevel: "silent" });
-  // The SDK's server endpoint table exposes these methods but its generated plugin type is unknown.
-  type AuthError = { error: unknown };
-  return auth as typeof auth &
-    EmailProvider & {
-      emailOtp: {
-        sendVerificationOtp: (input: { email: string; type: "email-verification" }) => Promise<AuthError>;
-        verifyEmail: (input: { email: string; otp: string }) => Promise<AuthError>;
-      };
-    };
+  // Neon provides these email plugins at runtime.
+  return auth as typeof auth & EmailProvider;
 }
 
 export async function staffUser() {
   if (localDemo()) return { id: "practice-only", email: "practice@example.org" };
   if (!authConfigured()) return null;
+  const jar = await cookies();
+  const proof = jar.get(staffProofName)?.value;
+  const token = jar.get(neonTokenName)?.value;
+  if (!proof || !token) return null;
   const { data } = await eventAuth().getSession();
-  const user = data?.user;
-  return user?.emailVerified === true && emailAllowed(user.email) ? user : null;
+  if (!data?.user?.id || data.session?.userId !== data.user.id) return null;
+  return allowsStaffSession(data.user, token, proof, process.env.NEON_AUTH_COOKIE_SECRET!, emailAllowed)
+    ? data.user
+    : null;
 }

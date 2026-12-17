@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
+import { supportsMagicLinks } from "../src/staff/email-access.ts";
 
 const databaseUrl = process.env.DATABASE_URL;
 const authUrl = process.env.NEON_AUTH_BASE_URL;
@@ -81,13 +82,17 @@ await sql.query(`
 `);
 console.log("Neon staff verification: CRM association, reservation, check-in, and website publish history confirmed. Verification rows removed.");
 
-const endpoint = new URL("sign-in/email", authUrl.replace(/\/?$/, "/"));
+// Check the same capabilities as the staff page, without attempting sign-in or sending email.
+const endpoint = new URL("open-api/generate-schema", authUrl.replace(/\/?$/, "/"));
 const response = await fetch(endpoint, {
-  method: "POST",
-  headers: { Origin: "https://" + hostname, "Content-Type": "application/json" },
-  body: JSON.stringify({ email: "ita-preview-check-" + id + "@example.com", password: "temporary-verification-value" }),
+  headers: { Origin: "https://" + hostname },
+  redirect: "error",
   signal: AbortSignal.timeout(8000),
 });
-const payload = await response.json().catch(() => ({}));
-const code = typeof payload.code === "string" && /^[A-Z0-9_]+$/.test(payload.code) ? payload.code : "no-provider-code";
-console.log("Neon Auth preview origin check:", response.status, code);
+if (!response.ok) throw new Error("Unable to verify the Neon Auth email sign-in methods.");
+const schema = await response.json();
+const paths = Object.entries(schema.paths ?? {});
+const hasPost = suffix => paths.some(([path, methods]) => path.endsWith(suffix) && methods?.post);
+const codes = hasPost("/email-otp/send-verification-otp") && hasPost("/sign-in/email-otp");
+console.log("Neon Auth preview email methods", { magicLinks: supportsMagicLinks(schema), codes });
+if (!codes) throw new Error("Check that email sign-in codes are enabled for this preview.");
