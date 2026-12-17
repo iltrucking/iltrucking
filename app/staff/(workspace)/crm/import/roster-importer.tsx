@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { Download, CheckCircle2, FileSpreadsheet, Upload, RotateCcw } from "lucide-react";
 import { importCompanies, type ImportResult } from "./actions";
-import { worksheetCsv } from "../../../../../src/staff/sheet-rows";
+import { uploadProblem, worksheetCsv, worksheetFile } from "../../../../../src/staff/sheet-rows";
 import type { ReviewRow } from "../../../../../src/staff/company-import";
 
 const colors = { New: "teal", Update: "blue", Check: "amber", Unchanged: "" };
@@ -66,11 +66,12 @@ export function RosterImporter() {
   }
   function submit(upload: File, confirm = false, include = contacts) {
     setFile(upload);
-    const excel = /\.xlsx$/i.test(upload.name);
-    if ((!excel && !/\.csv$/i.test(upload.name)) || !upload.size || upload.size > 900000) {
-      setResult({ error: "Choose an Excel (.xlsx) or CSV UTF-8 file up to 900 KB." });
+    const problem = uploadProblem(upload);
+    if (problem) {
+      setResult({ error: problem });
       return;
     }
+    if (!preview) setResult(undefined);
     const form = new FormData();
     form.set("contacts", include ? "yes" : "no");
     form.set("step", confirm ? "import" : "review");
@@ -80,20 +81,19 @@ export function RosterImporter() {
     }
     start(async () => {
       let csv = upload;
-      if (excel) {
+      if (/\.xlsx$/i.test(upload.name)) {
+        let sheet;
         try {
           const { readSheet } = await import("read-excel-file/browser");
-          const data = await readSheet(upload);
-          csv = new File([worksheetCsv(data)], "companies.csv", { type: "text/csv" });
+          sheet = worksheetCsv(await readSheet(upload));
         } catch {
           setResult({ error: "We couldn’t read the first worksheet. Save it as CSV UTF-8 and try again." });
           return;
         }
-        if (csv.size > 900000) {
-          setResult({
-            error:
-              "The worksheet exceeds 900 KB of data. Split it into smaller files and keep each company together.",
-          });
+        try {
+          csv = await worksheetFile(sheet);
+        } catch (error) {
+          setResult({ error: error instanceof Error ? error.message : "Couldn’t prepare the worksheet." });
           return;
         }
       }
@@ -160,7 +160,11 @@ export function RosterImporter() {
             <FileSpreadsheet size={29} />
           </span>
           <h2>{busy ? "Checking your file…" : "Choose a company list"}</h2>
-          <p>Excel (.xlsx) or CSV UTF-8 · Up to 5,000 rows and 900 KB</p>
+          <p>
+            Excel (.xlsx) up to 5 MB · CSV UTF-8 up to 900 KB
+            <br />
+            Up to 5,000 rows per upload
+          </p>
           <label className="import-contacts">
             <input
               type="checkbox"

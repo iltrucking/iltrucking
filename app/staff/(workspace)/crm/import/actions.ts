@@ -7,7 +7,7 @@ import {
   existingCompaniesQuery,
   existingContactsQuery,
   applyImportQuery,
-  maxUploadBytes,
+  readCompanyUpload,
   planImport,
   selectedChanges,
   FileProblem,
@@ -22,17 +22,8 @@ export type ImportResult =
 
 export async function importCompanies(form: FormData): Promise<ImportResult> {
   const user = await requireStaff();
-  const file = form.get("file");
-  if (
-    !(file instanceof File) ||
-    !file.name.toLowerCase().endsWith(".csv") ||
-    !file.size ||
-    file.size > maxUploadBytes
-  )
-    return { error: "Choose a CSV UTF-8 file up to 900 KB." };
   try {
-    const csv = await file.text();
-    if (/[\x00\uFFFD]/.test(csv)) throw new FileProblem("Save the spreadsheet as CSV UTF-8 and try again.");
+    const csv = await readCompanyUpload(form.get("file"));
     const sql = database();
     const includeContacts = form.get("contacts") === "yes";
     const existing = (await sql.query(

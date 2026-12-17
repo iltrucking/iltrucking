@@ -1,11 +1,38 @@
 import { createHash } from "node:crypto";
+import { gunzip } from "node:zlib";
+import { promisify } from "node:util";
 import { parse } from "csv-parse/sync";
+import { maxCsvBytes, maxExcelBytes, maxPackedBytes } from "./sheet-rows.ts";
 import { companyFields, contactFields, type EditKey } from "./fields.ts";
 import { companyKey, oneEdit } from "./matching.ts";
 
-export const maxUploadBytes = 900_000;
 export const maxCompanies = 5000;
 export class FileProblem extends Error {}
+
+const decompress = promisify(gunzip);
+
+export async function readCompanyUpload(file: FormDataEntryValue | null) {
+  if (!(file instanceof File) || !file.size) throw new FileProblem("Choose a spreadsheet with company data.");
+  let csv: string;
+  if (file.name === "worksheet.csv.gz") {
+    if (file.size > maxPackedBytes)
+      throw new FileProblem("The worksheet is too large to send. Split it by company.");
+    try {
+      const data = await decompress(await file.arrayBuffer(), { maxOutputLength: maxExcelBytes });
+      csv = data.toString("utf8");
+    } catch {
+      throw new FileProblem(
+        "Couldn’t read the worksheet. Check that the first sheet contains up to 5 MB of data.",
+      );
+    }
+  } else {
+    if (!/\.csv$/i.test(file.name) || file.size > maxCsvBytes)
+      throw new FileProblem("Choose a CSV UTF-8 file up to 900 KB.");
+    csv = await file.text();
+  }
+  if (/[\x00\uFFFD]/.test(csv)) throw new FileProblem("Save the spreadsheet as CSV UTF-8 and try again.");
+  return csv;
+}
 
 const columns = {
   name: "Company name",

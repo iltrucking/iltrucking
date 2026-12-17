@@ -4,8 +4,10 @@ import legacy from "./src/legacy/manifest.json";
 const config: NextConfig = {
   agentRules: false,
   devIndicators: false,
+  // Workbook data travels as compressed CSV. Allow multipart overhead while
+  // keeping the entire request below Vercel's 4.5 MB function limit.
+  experimental: { agentUpgrade: false, serverActions: { bodySizeLimit: "4.25mb" } },
   serverExternalPackages: ["@electric-sql/pglite"],
-  experimental: { agentUpgrade: false },
   outputFileTracingIncludes: {
     "/events{,/**}": ["./public" + legacy.routes["/"]],
     "/site-content/*": ["./public/legacy-pages/**/*.html"],

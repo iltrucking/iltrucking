@@ -1,6 +1,7 @@
 import test from "node:test";
 import { readSheet } from "read-excel-file/node";
-import { worksheetCsv } from "./sheet-rows.ts";
+import { maxExcelBytes, maxCsvBytes, uploadProblem, worksheetCsv, worksheetFile } from "./sheet-rows.ts";
+import { gzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { readFile } from "node:fs/promises";
@@ -18,6 +19,7 @@ import {
   existingCompaniesQuery,
   existingContactsQuery,
   combinedHeader,
+  readCompanyUpload,
   planImport,
   selectedChanges,
   type ExistingCompany,
@@ -96,6 +98,30 @@ Fourth Carrier,Member,,123,`,
   );
   assert.deepEqual(plan.ignored, ["Ignored"]);
   assert.ok(plan.batch.every((row) => row.review.action === "Check" && !row.change));
+});
+
+test("Excel accepts 5 MB while plain CSV uploads keep their 900 KB limit", async () => {
+  assert.equal(uploadProblem({ name: "company.XLSX", size: 5 * 1024 * 1024 }), undefined);
+  assert.match(uploadProblem({ name: "company.xlsx", size: 5 * 1024 * 1024 + 1 })!, /5 MB/);
+  assert.equal(uploadProblem({ name: "company.csv", size: 900_000 }), undefined);
+  assert.match(uploadProblem({ name: "company.csv", size: 900_001 })!, /900 KB/);
+  assert.match(uploadProblem({ name: "company.xls", size: 1 })!, /xlsx/);
+  assert.ok(uploadProblem({ name: "company.xlsx", size: 0 }));
+  const small = await worksheetFile("Company,Status\nNorth,Prospect");
+  assert.equal(small.name, "companies.csv");
+  assert.equal(await readCompanyUpload(small), "Company,Status\nNorth,Prospect");
+  await assert.rejects(readCompanyUpload(new File(["x".repeat(maxCsvBytes + 1)], "raw.csv")), /900 KB/);
+});
+
+test("Large Excel sheets round-trip intact with bounded decompression on the server", async () => {
+  const prefix = "Company,Status,Notes\nGarcía,Prospect,";
+  const text = prefix + "x".repeat(maxExcelBytes - Buffer.byteLength(prefix));
+  const packed = await worksheetFile(text);
+  assert.equal(packed.name, "worksheet.csv.gz");
+  assert.equal((await readCompanyUpload(packed)) === text, true);
+  await assert.rejects(worksheetFile(text + "x"), /5 MB/);
+  await assert.rejects(readCompanyUpload(new File([gzipSync(text + "x")], packed.name)), /5 MB/);
+  await assert.rejects(readCompanyUpload(new File(["invalid"], packed.name)), /worksheet/);
 });
 
 test("Excel template matches the importer and contact columns remain optional", async () => {
