@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowUpRight, Ticket, Handshake, Store, Users, ChevronRight } from "lucide-react";
 import { staffEvent } from "../../../../../src/events/storage";
 import { isUuid } from "../../../../../src/staff/fields";
+import { permits } from "../../../../../src/staff/access";
 import { requireStaff } from "../../../../../src/staff/guard";
 import { eventRoster } from "../../../../../src/staff/registrations";
 import { usd } from "../../../../../src/staff/orders";
@@ -18,7 +19,7 @@ export default async function EventDetails({
   params: Promise<{ eventId: string }>;
   searchParams: Promise<{ notice?: string; edit?: string }>;
 }) {
-  await requireStaff();
+  const canPrice = permits((await requireStaff()).role, "pricing");
   const [{ eventId }, { notice, edit }] = await Promise.all([params, searchParams]);
   if (!isUuid(eventId)) notFound();
   const event = await staffEvent(eventId);
@@ -102,7 +103,7 @@ export default async function EventDetails({
           ))}
           <div className="workspace-actions workspace-subsection">
             <Link href={href + "?area=types"} className="workspace-button">
-              {types.length ? "Manage pricing & types" : "Add registration types"}
+              {!canPrice ? "View pricing & types" : types.length ? "Manage pricing & types" : "Add registration types"}
             </Link>
             <Link href={"/staff/events/" + event.id + "?edit=1"}>
               Edit {event.status === "draft" ? "& publish" : "event"}

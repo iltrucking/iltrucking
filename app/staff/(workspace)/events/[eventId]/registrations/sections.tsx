@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, Info } from "lucide-react";
+import { requireStaff } from "../../../../../../src/staff/guard";
+import { permits } from "../../../../../../src/staff/access";
 import { database } from "../../../../../../src/database";
 import type { Offer, Registration } from "../../../../../../src/staff/registrations";
 import { usd } from "../../../../../../src/staff/orders";
@@ -23,10 +25,17 @@ export async function Products({
   kind?: string;
   sponsors: boolean;
 }) {
-  const items = (await database().query(
-    "select id,name,income_name from public.ita_qbo_items where active order by name",
-    [],
-  )) as { id: string; name: string; income_name: string }[];
+  const user = await requireStaff();
+  const finance = permits(user.role, "accounting");
+  const canPrice = permits(user.role, "pricing");
+  const items = (
+    finance
+      ? await database().query(
+          "select id,name,income_name from public.ita_qbo_items where active order by name",
+          [],
+        )
+      : []
+  ) as { id: string; name: string; income_name: string }[];
   const products = sponsors ? offers.filter((o) => o.kind === "sponsorship") : offers;
   const rows = registrations
     .filter((r) => r.kind === "sponsorship" && r.status !== "cancelled")
@@ -39,6 +48,8 @@ export async function Products({
         eventId={eventId}
         sponsors={sponsors}
         offers={products}
+        canPrice={canPrice}
+        finance={finance}
         items={items}
         type={type}
         kind={kind}
@@ -54,8 +65,12 @@ export async function Products({
               <Info size={17} />
               <span>
                 Free items can be booked here. For paid items,{" "}
-                <Link href={"/staff/events/" + eventId + "?edit=1"}>add an external registration link</Link> until
-                QuickBooks payments are connected.
+                {finance ? (
+                  <Link href={"/staff/events/" + eventId + "?edit=1"}>add an external registration link</Link>
+                ) : (
+                  "ask a Financial Admin to set up an external link"
+                )}{" "}
+                until QuickBooks payments are connected.
               </span>
             </p>
           )
@@ -99,6 +114,7 @@ export async function Booths({
   type,
   slot,
 }: Data & { type?: string; slot?: string }) {
+  const canPrice = permits((await requireStaff()).role, "pricing");
   const zones = offers.filter((o) => o.kind === "exhibitor");
   const zone = zones.find((o) => o.id === type) ?? zones[0];
   const href = "/staff/events/" + eventId + "/registrations";
@@ -109,9 +125,11 @@ export async function Booths({
           Create an exhibitor type with the number of booths you have available. Staff can then hold spaces and
           place confirmed exhibitors.
         </p>
-        <Link href={href + "?area=types&kind=exhibitor"} className="workspace-button workspace-subsection">
-          Set up booths
-        </Link>
+        {canPrice && (
+          <Link href={href + "?area=types&kind=exhibitor"} className="workspace-button workspace-subsection">
+            Set up booths
+          </Link>
+        )}
       </Panel>
     );
   const bookings = registrations
@@ -155,7 +173,7 @@ export async function Booths({
         )}
         <div className="workspace-actions">
           <Link className="link" href={href + "?area=types&type=" + zone.id}>
-            Edit inventory <ArrowUpRight size={15} />
+            {canPrice ? "Edit inventory" : "View inventory"} <ArrowUpRight size={15} />
           </Link>
           <a className="workspace-button workspace-secondary" href={href + "/export"}>
             Export roster CSV

@@ -18,6 +18,7 @@ import {
   PanelLeft,
   Plus,
   ReceiptText,
+  ScrollText,
   Search,
   TicketPlus,
   UserRoundPlus,
@@ -26,7 +27,8 @@ import {
 import { signOut } from "../actions";
 import type { SearchResult } from "../../../src/staff/overview";
 
-const groups = [
+import type { StaffRole } from "../../../src/staff/access";
+const baseGroups = [
   {
     title: "Workspace",
     items: [
@@ -45,7 +47,7 @@ const groups = [
   },
   { title: "Publishing", items: [{ href: "/staff/content", name: "Website", icon: Globe }] },
 ];
-const routes = groups.flatMap((g) => g.items);
+
 const create = [
   { href: "/staff/events/new", name: "New event", icon: CalendarPlus },
   { href: "/staff/crm?create=1", name: "New company", icon: Building2 },
@@ -63,7 +65,7 @@ function Brand() {
   );
 }
 
-function Finder({ close }: { close: () => void }) {
+function Finder({ close, routes }: { close: () => void; routes: { href: string; name: string }[] }) {
   const [q, setQ] = useState("");
   const [data, setData] = useState<SearchResult[] | null>(null);
   const [error, setError] = useState(false);
@@ -138,13 +140,23 @@ export function Workspace({
   children,
   email,
   practice,
+  role,
   count,
 }: {
   children: ReactNode;
   email: string;
   practice: boolean;
+  role: StaffRole;
   count: number;
 }) {
+  const groups =
+    role === "finance"
+      ? [
+          ...baseGroups,
+          { title: "Finance", items: [{ href: "/staff/audit", name: "Financial audit", icon: ScrollText }] },
+        ]
+      : baseGroups;
+  const routes = groups.flatMap((g) => g.items);
   const pathname = usePathname();
   const active =
     pathname === "/staff/review"
@@ -201,7 +213,7 @@ export function Workspace({
         <span className="ita-avatar">{email.slice(0, 2).toUpperCase()}</span>
         <span title={email}>
           {email}
-          <small>Administrator</small>
+          <small>{role === "finance" ? "Financial Admin" : role === "manager" ? "Manager" : "Staff"}</small>
         </span>
         {practice ? (
           <Link href="/events/practice/register" aria-label="Try guest checkout">
@@ -297,7 +309,7 @@ export function Workspace({
               ))}
             </div>
           ) : panel === "Search workspace" ? (
-            <Finder close={close} />
+            <Finder close={close} routes={routes} />
           ) : null}
         </div>
       </dialog>

@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { closeSessionSql, sessionKey, permits } from "../../src/staff/access";
 import { database } from "../../src/database";
 import {
   claimEmailSql,
@@ -15,7 +16,7 @@ import {
   staffProofName,
   type EmailState,
 } from "../../src/staff/email-access";
-import { authConfigured, emailAllowed, eventAuth, staffUser } from "../../src/events/auth";
+import { authConfigured, emailAllowed, eventAuth, openStaffSession, staffUser } from "../../src/events/auth";
 import { readEventFields } from "../../src/events/model";
 import { storeEvent } from "../../src/events/storage";
 import { integer, isUuid } from "../../src/staff/fields";
@@ -39,7 +40,9 @@ export async function signInByEmail(_previous: EmailState, form: FormData): Prom
   const email = staffAddress(form.get("email"));
   const token = jar.get(neonTokenName)?.value;
   if (!token || token === previous) return { email, method: "code", step: "sent", error: "verify" };
-  jar.set(staffProofName, emailSessionProof(email, token, process.env.NEON_AUTH_COOKIE_SECRET!), {
+  const proof = emailSessionProof(email, token, process.env.NEON_AUTH_COOKIE_SECRET!);
+  await openStaffSession(proof, email);
+  jar.set(staffProofName, proof, {
     path: "/",
     secure: true,
     httpOnly: true,
@@ -49,7 +52,10 @@ export async function signInByEmail(_previous: EmailState, form: FormData): Prom
 }
 
 export async function signOut() {
-  (await cookies()).set(staffProofName, "", {
+  const jar = await cookies();
+  const proof = jar.get(staffProofName)?.value;
+  if (proof) await database().query(closeSessionSql, [sessionKey(proof)]);
+  jar.set(staffProofName, "", {
     path: "/",
     secure: true,
     httpOnly: true,
@@ -78,10 +84,12 @@ export async function saveEvent(form: FormData) {
   } catch {
     redirect(route + "?notice=invalid");
   }
+  if (!permits(user.role, "checkoutLink") && form.has("external_registration_url"))
+    redirect(route + "?notice=denied");
   const publish = form.get("intent") === "publish";
   let savedId;
   try {
-    savedId = await storeEvent(fields, user.id, id ? { id, revision } : null, publish, seatLimit);
+    savedId = await storeEvent(fields, user, id ? { id, revision } : null, publish, seatLimit);
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "23505") redirect(route + "?notice=duplicate");
     redirect(route + "?notice=unavailable");

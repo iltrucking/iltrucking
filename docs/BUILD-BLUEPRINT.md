@@ -32,7 +32,7 @@ This document is a build specification and decision record. It is not evidence t
 | Member portal | Optional login for company contacts, users, invoices, receipts, and event registration; guest registration remains available. |
 | Launch scope | Events, membership CRM, and the website. Storefront, advertising sales, other enrollment programs, and additional commerce follow later. |
 | CRM migration | A master membership Excel workbook is the proposed company/membership source; individual contacts must also be imported under companies. The file has not yet been supplied or inspected. |
-| Staff access | Each staff account has the same full administrator permissions. |
+| Staff access | Approved staff have individual Staff, Manager or Financial Admin permissions. |
 | Content editing | Visual page builder plus an MCP interface for Franklin to create and edit pages. |
 | Marketing email | Constant Contact remains the marketing, newsletter, and alert platform. |
 | Delivery | Fresh repository: https://github.com/iltrucking/iltrucking.git. Vercel is already connected to host this project. Codex and this account are the primary development and maintenance interface. |
@@ -48,7 +48,7 @@ These are recommended implementation choices, not existing infrastructure.
 | Application | TypeScript with Next.js, public site and custom staff admin in one repository and deployment. |
 | Hosting | Vercel, connected to ITA GitHub, with isolated preview/staging and production settings. |
 | Database | Managed PostgreSQL, with Supabase as the recommended starting provider. Live records belong in the database, not GitHub. |
-| Identity | Individual staff accounts with one shared admin role; company-scoped member accounts and invitations. Use a supported authentication provider, with Supabase Auth as the initial candidate. |
+| Identity | Neon Auth staff sign-in by email and server-side roles. Company-scoped member accounts and invitations remain a separate workflow. |
 | Files | Managed object storage for logos, media, imports, exports, and generated badges/certificates. Database backups and uploaded-file backups require separate coverage. |
 | Visual editor | Puck's open-source React editor with ITA-designed blocks, persisted as versioned page data in PostgreSQL. Core editor is the candidate; no Puck Cloud purchase is assumed. |
 | Accounting | Server-side Intuit OAuth connection to the authorized ITA QuickBooks company. Read-only local mirrors of QuickBooks items/accounts; explicit mappings to customer and transaction IDs. |
@@ -179,7 +179,7 @@ Franklin's actual client must successfully connect and perform a draft/edit/prev
 
 Codex development context should live in the repository: architecture decisions, schema/migrations, setup instructions, environment variable names without secret values, test commands, payment recovery runbooks, and deployment/rollback procedures.
 
-All human staff remain equal application administrators. Each uses an individual account so actions can be attributed. Guest and member access remains limited to its intended records.
+Use individual staff accounts. Managers can edit prices. Only Financial Admins can manage accounting mappings, review billing details, export order data, edit checkout destinations or view the financial audit. Guest and member access remains limited to its intended records.
 
 ## 11. Reliability and operations
 
@@ -213,7 +213,7 @@ Historical card-payment tokens and payment-processing permissions are not presum
 | Milestone | Deliverable and acceptance |
 | --- | --- |
 | A. Accounting proof | Authorized sandbox connection; read existing items/accounts; match a company; create one invoice with mixed categories; obtain eligible payment link or validate an alternative; verify payment/refund path; demonstrate no duplicate sale on retries and recovery after partial failure. Begin Intuit production assessment early. |
-| B. CRM foundation | Company/contact import, customer-ID mapping, paid application/review/refund states, equal staff admins, configurable dues/renewal rules. |
+| B. CRM foundation | Company/contact import, customer-ID mapping, paid application/review/refund states, role-based staff permissions, configurable dues/renewal rules. |
 | C. Event engine | Boxing Night and Annual Meeting scenarios cover tables, attendees, member/nonmember and early-bird pricing, exhibitors, sponsorships, inventory, badges, check-in, refunds, and exports. |
 | D. Website/content | Branded mobile-responsive public site, event-focused homepage, visual editor, MCP proof with Franklin, accessibility and essential URL migration. |
 | E. Cutover rehearsal | Dry-run imports, active-event delta process, open balance reconciliation, backups/restore, failure recovery, staff walkthrough, and verified production configuration. |

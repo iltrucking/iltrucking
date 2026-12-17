@@ -15,7 +15,7 @@ export function localDemo() {
 async function seedDemo() {
   const { PGlite } = await import("@electric-sql/pglite");
   const db = new PGlite();
-  for (const file of ["001-events", "002-staff-workspace", "003-banner-media", "004-event-registration-url", "005-company-orders", "006-booth-spaces", "007-staff-email", "008-offer-details", "009-membership"]) {
+  for (const file of ["001-events", "002-staff-workspace", "003-banner-media", "004-event-registration-url", "005-company-orders", "006-booth-spaces", "007-staff-email", "008-offer-details", "009-membership", "010-financial-controls"]) {
     await db.exec(await readFile(process.cwd() + "/db/" + file + ".sql", "utf8"));
   }
   await db.exec(await readFile(process.cwd()+"/scripts/fixtures/demo.sql","utf8"));

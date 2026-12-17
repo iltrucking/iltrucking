@@ -172,3 +172,21 @@
     padding: 9px;
   }
 }
+
+.workspace .import-details {
+  max-height: 16rem;
+  overflow-y: auto;
+}
+.workspace .import-contacts {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.workspace .import-contacts input {
+  width: 18px;
+  height: 18px;
+  accent-color: #105887;
+}

@@ -43,7 +43,7 @@ export default async function CRM({
               Review guest companies
             </Link>
             <Link className="workspace-button workspace-secondary" href="/staff/crm/import">
-              <Upload size={15} /> Import CSV
+              <Upload size={15} /> Import companies
             </Link>
             <Editor action="add" title="Add company" initial={params.create === "1" && !edit && !drop}>
               <CompanyForm />

@@ -5,6 +5,7 @@ import { database } from "../../../../../src/database";
 import { requireStaff } from "../../../../../src/staff/guard";
 import {
   existingCompaniesQuery,
+  existingContactsQuery,
   applyImportQuery,
   maxUploadBytes,
   planImport,
@@ -16,8 +17,8 @@ import {
 
 export type ImportResult =
   | { error: string }
-  | { rows: ReviewRow[]; ignored: string[]; digest: string }
-  | { created: number; updated: number };
+  | { rows: ReviewRow[]; ignored: string[]; digest: string; hasContactData: boolean }
+  | { created: number; updated: number; contacts: number };
 
 export async function importCompanies(form: FormData): Promise<ImportResult> {
   const user = await requireStaff();
@@ -33,10 +34,18 @@ export async function importCompanies(form: FormData): Promise<ImportResult> {
     const csv = await file.text();
     if (/[\x00\uFFFD]/.test(csv)) throw new FileProblem("Save the spreadsheet as CSV UTF-8 and try again.");
     const sql = database();
-    const existing = (await sql.query(existingCompaniesQuery)) as ExistingCompany[];
-    const plan = planImport(csv, existing);
+    const includeContacts = form.get("contacts") === "yes";
+    const existing = (await sql.query(
+      includeContacts ? existingContactsQuery : existingCompaniesQuery,
+    )) as ExistingCompany[];
+    const plan = planImport(csv, existing, includeContacts);
     if (form.get("step") === "review")
-      return { rows: plan.batch.map((item) => item.review), ignored: plan.ignored, digest: plan.digest };
+      return {
+        rows: plan.batch.map((item) => item.review),
+        ignored: plan.ignored,
+        digest: plan.digest,
+        hasContactData: plan.hasContactData,
+      };
     if (form.get("step") !== "import") throw new FileProblem("Preview the file before importing.");
     const changes = selectedChanges(
       plan,
@@ -46,9 +55,10 @@ export async function importCompanies(form: FormData): Promise<ImportResult> {
     const [result] = (await sql.query(applyImportQuery, [JSON.stringify(changes), user.id])) as {
       updated: number;
       created: number;
+      contacts: number;
     }[];
     if (result.updated + result.created === 0)
-      throw new FileProblem("A company was just edited. Review a fresh preview and try again.");
+      throw new FileProblem("A company or contact was just edited. Review a fresh preview and try again.");
     revalidatePath("/staff", "layout");
     return result;
   } catch (error) {

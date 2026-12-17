@@ -1,6 +1,7 @@
 import { Editor, EditorActions } from "../editor";
 import { Comparison } from "./comparison";
 import Link from "next/link";
+import { permits } from "../../../../src/staff/access";
 import { requireStaff } from "../../../../src/staff/guard";
 import { isUuid } from "../../../../src/staff/fields";
 import { candidates, orderById, orders, usd } from "../../../../src/staff/orders";
@@ -17,14 +18,15 @@ export default async function CompanyReview({
     notice?: string;
   }>;
 }) {
-  await requireStaff();
+  const user = await requireStaff();
+  const finance = permits(user.role, "accounting");
   const params = await searchParams;
   const page = /^\d{1,5}$/.test(params.page ?? "") ? Math.max(1, Number(params.page)) : 1;
   const query = typeof params.q === "string" ? params.q.trim().slice(0, 160) : "";
-  const { rows, next } = await orders(true, "", page);
-  const requested = params.order && isUuid(params.order) ? await orderById(params.order) : null;
+  const { rows, next } = await orders(true, "", page, finance);
+  const requested = params.order && isUuid(params.order) ? await orderById(params.order, finance) : null;
   const order = requested && !requested.company_id && !requested.cancelled_at ? requested : rows[0];
-  const matches = order ? await candidates(order, query) : [];
+  const matches = order ? await candidates(order, query, finance) : [];
   const current = rows.findIndex((r) => r.id === order?.id);
   const skip = rows.length > 1 || current === -1 ? (rows[current + 1] ?? rows[0]) : undefined;
   const route = "/staff/review?page=" + page;
@@ -99,8 +101,12 @@ export default async function CompanyReview({
                   {order.phone}
                 </div>
                 <div>
-                  <small>Billing email</small>
-                  {order.billing_email}
+                  {finance && (
+                    <>
+                      <small>Billing email</small>
+                      {order.billing_email}
+                    </>
+                  )}
                   <small>
                     {order.created} · {order.title}
                   </small>
@@ -114,7 +120,7 @@ export default async function CompanyReview({
                   Search all companies
                   <input
                     name="q"
-                    placeholder="Name, alias, city, USDOT or QBO ID"
+                    placeholder={finance ? "Name, alias, city, USDOT or QBO ID" : "Name, alias, city or USDOT"}
                     maxLength={160}
                     defaultValue={query}
                   />
@@ -127,7 +133,7 @@ export default async function CompanyReview({
               )}
               {matches.map(({ row, signals, conflict }) => (
                 <article key={row.id} className="review-candidate">
-                  <Comparison order={order} company={row} signals={signals} />
+                  <Comparison finance={finance} order={order} company={row} signals={signals} />
                   <div className="signal-list">
                     {signals.map((reason) => (
                       <span key={reason} className={reason === "Different USDOT" ? "attention" : ""}>

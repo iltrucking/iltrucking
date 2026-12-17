@@ -78,7 +78,7 @@ export default async function Opportunities({
         actions={
           <>
             <Link className="workspace-button workspace-secondary" href="/staff/crm/import">
-              <Upload size={15} /> Import CSV
+              <Upload size={15} /> Import companies
             </Link>
             <Editor action="add" title="Add prospect" subtitle="Create a private company record in the CRM.">
               <form className="workspace-form" action={createProspectAction}>

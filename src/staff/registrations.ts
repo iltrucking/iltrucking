@@ -1,4 +1,5 @@
 import "server-only";
+import { permits, type StaffIdentity } from "./access";
 import { boothLabel } from "./booths";
 import { database } from "../database";
 import { type EditKey, email, integer, isUuid, type offerFields, oneOf, registrationStatuses, text, uuid } from "./fields";
@@ -30,18 +31,19 @@ export type Registration = RegistrationFields & EditKey & {
 export type Attendee = Pick<AttendeeFields, "name" | "email"> & EditKey & { registration_id: string; checked_in_at: string | null };
 export type Affiliation = { company_id: string; company_name: string; contact_id: string | null; contact_name: string | null };
 
-export async function eventRoster(event: string, includeAffiliations = true) {
+export async function eventRoster(event: string, includeAffiliations = true, accounting = false) {
   const sql = database();
   const [offers, registrations, attendees, affiliations] = await Promise.all([
     sql.query(
-      "select o.id,o.name,o.description,o.kind,o.active,o.revision,o.item_id,o.price_cents,o.seats_per_unit,o.unit_limit, " +
+      "select o.id,o.name,o.description,o.kind,o.active,o.revision,case when $2::boolean then o.item_id end as item_id,o.price_cents,o.seats_per_unit,o.unit_limit, " +
       "coalesce(sum(r.units),0)::int as reserved_units, " +
       "(select count(*)::int from public.ita_booth_spaces s where s.offer_id=o.id and s.registration_id is null) as held_units " +
       "from public.ita_event_offers o left join public.ita_registrations r " +
-      "on r.offer_id=o.id and r.status='confirmed' where o.event_id=$1 group by o.id order by o.active desc,o.name", [event],
+      "on r.offer_id=o.id and r.status='confirmed' where o.event_id=$1 group by o.id order by o.active desc,o.name", [event,accounting],
     ).then((rows) => rows as Offer[]),
     sql.query(
-      "select r.*,coalesce(r.booked_kind,o.kind) as kind,coalesce(r.booked_name,o.name) as offer_name,coalesce(c.name,b.submitted_name) as company_name,b.payment " +
+      "select r.id,r.revision,r.offer_id,r.company_id,r.contact_id,r.purchaser_name,r.purchaser_email,r.units,r.status,r.notes," +
+      "r.order_id,r.seats_per_unit,r.unit_price_cents,coalesce(r.booked_kind,o.kind) as kind,coalesce(r.booked_name,o.name) as offer_name,coalesce(c.name,b.submitted_name) as company_name,b.payment " +
       "from public.ita_registrations r join public.ita_event_offers o on o.id=r.offer_id left join public.ita_orders b on b.id=r.order_id " +
       "left join public.ita_companies c on c.id=r.company_id where r.event_id=$1 order by (r.status='cancelled'),r.created_at,r.id", [event],
     ).then((rows) => rows as Registration[]),
@@ -58,14 +60,17 @@ export async function eventRoster(event: string, includeAffiliations = true) {
   return { offers, registrations, attendees, affiliations };
 }
 
-export async function saveOffer(event: string, fields: OfferFields, actor: string, key: EditKey | null) {
+export async function saveOffer(event: string, fields: OfferFields, user: StaffIdentity, key: EditKey | null) {
+  const accounting = permits(user.role, "accounting");
+  if (!permits(user.role, "pricing") || (fields.item_id && !accounting)) throw new Error("Access denied");
   const sql = database();
   const values = [
-    event, fields.name, fields.kind, fields.seats_per_unit, fields.unit_limit, fields.price_cents, fields.active, actor, fields.item_id, fields.description,
+    event, fields.name, fields.kind, fields.seats_per_unit, fields.unit_limit, fields.price_cents, fields.active, user.id, fields.item_id, fields.description,
   ];
   const rows = key ? await sql.query(
     "update public.ita_event_offers set name=$2,kind=$3,seats_per_unit=$4,unit_limit=$5,price_cents=$6,active=$7," +
-    "updated_by=$8,item_id=$9,description=$10,revision=revision+1 where event_id=$1 and id=$11 and revision=$12 returning id", [...values, key.id, key.revision],
+    "updated_by=$8,item_id=case when $13::boolean then $9 else item_id end,description=$10,revision=revision+1 " +
+    "where event_id=$1 and id=$11 and revision=$12 and ($13 or item_id is null or kind=$3) returning id", [...values, key.id, key.revision, accounting],
   ) : await sql.query(
     "insert into public.ita_event_offers (event_id,name,kind,seats_per_unit,unit_limit,price_cents,active,updated_by,item_id,description) " +
     "values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id", values,

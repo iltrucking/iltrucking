@@ -1,3 +1,4 @@
+import {sandboxRequest} from "./transport.ts";
 import type { prepareEventInvoice } from "./invoice.ts";
 
 type PreparedInvoice = ReturnType<typeof prepareEventInvoice>;
@@ -11,20 +12,7 @@ export async function submitSandboxInvoice(
     throw new Error("A QuickBooks sandbox realm ID and access token are required.");
   }
 
-  const url = new URL(`https://sandbox-quickbooks.api.intuit.com/v3/company/${operation.realmId}/invoice`);
-  url.searchParams.set("requestid", operation.requestId);
-
-  const response = await request(url, {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      Authorization: `Bearer ${accessToken}`,
-      "Content-Type": "application/json",
-    },
-    body: operation.body,
-    signal: AbortSignal.timeout(15_000),
-    redirect: "error",
-  });
+  const response = await sandboxRequest({type:"invoice",saved:operation},accessToken,request);
 
   if (!response.ok) throw new Error(`QuickBooks sandbox invoice request returned HTTP ${response.status}.`);
   const data: { Invoice?: { Id?: unknown; CustomerRef?: { value?: unknown } } } = await response.json();

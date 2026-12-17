@@ -157,6 +157,7 @@ export async function completeMagicLink(
   options: {
     origin: () => string;
     secret: string;
+    openSession:(proof:string,email:string)=>Promise<void>;
     approved: (email: string) => boolean;
     exchange: (request: Request) => Promise<Response>;
   },
@@ -216,6 +217,7 @@ export async function completeMagicLink(
     // Match the value Next.js reads from the next request's cookie jar.
     const token = decodeURIComponent(tokens[0].slice(prefix.length).split(";")[0]);
     const proof = emailSessionProof(user.email, token, options.secret);
+    await options.openSession(proof,user.email);
     const success = redirect("/staff/dashboard");
     if (!cookies.some((c) => c.startsWith("__Secure-neon-auth.local.session_data="))) {
       success.headers.append(

@@ -50,6 +50,8 @@ export function Catalog({
   eventId,
   offers,
   items,
+  canPrice,
+  finance,
   sponsors = false,
   type,
   kind,
@@ -58,6 +60,8 @@ export function Catalog({
   eventId: string;
   offers: Offer[];
   items: Item[];
+  canPrice: boolean;
+  finance: boolean;
   sponsors?: boolean;
   type?: string;
   kind?: string;
@@ -65,6 +69,7 @@ export function Catalog({
 }) {
   const router = useRouter();
   const [edit, setEdit] = useState<Edit | null>(() => {
+    if (!canPrice) return null;
     const offer = offers.find((o) => o.id === type);
     if (offer) return { offer, kind: offer.kind };
     if (kind === "sponsorship" || kind === "exhibitor") return { kind };
@@ -117,26 +122,30 @@ export function Catalog({
             {sponsors ? "Sponsorships" : "Pricing & registration types"}
             <span>{offers.length}</span>
           </h2>
-          <div className="workspace-actions">
-            <button
-              className={sponsors ? "workspace-button" : "workspace-button workspace-secondary"}
-              aria-haspopup="dialog"
-              onClick={() => open({ kind: "sponsorship" })}
-            >
-              <Plus size={16} />
-              Add sponsorship
-            </button>
-            {!sponsors && (
+          {canPrice ? (
+            <div className="workspace-actions">
               <button
-                className="workspace-button"
+                className={sponsors ? "workspace-button" : "workspace-button workspace-secondary"}
                 aria-haspopup="dialog"
-                onClick={() => open({ kind: "attendee" })}
+                onClick={() => open({ kind: "sponsorship" })}
               >
                 <Plus size={16} />
-                Add registration type
+                Add sponsorship
               </button>
-            )}
-          </div>
+              {!sponsors && (
+                <button
+                  className="workspace-button"
+                  aria-haspopup="dialog"
+                  onClick={() => open({ kind: "attendee" })}
+                >
+                  <Plus size={16} />
+                  Add registration type
+                </button>
+              )}
+            </div>
+          ) : (
+            <span className="workspace-note">Managers can edit prices and inventory.</span>
+          )}
         </div>
         {offers.length ? (
           <div
@@ -148,7 +157,7 @@ export function Catalog({
               <span role="columnheader">{sponsors ? "Sponsorship" : "Registration type"}</span>
               <span role="columnheader">Unit price</span>
               <span role="columnheader">Qty available</span>
-              <span role="columnheader">QuickBooks item</span>
+              <span role="columnheader">{finance ? "QuickBooks item" : "Status"}</span>
               <span role="columnheader" className="workspace-sr">
                 Actions
               </span>
@@ -193,8 +202,14 @@ export function Catalog({
                     <Inventory offer={o} />
                   </div>
                   <div className="item-mapping" role="cell">
-                    <small className="item-caption">QuickBooks item</small>
-                    {mapping ? (
+                    <small className="item-caption">{finance ? "QuickBooks item" : "Status"}</small>
+                    {!finance ? (
+                      o.active ? (
+                        "Active"
+                      ) : (
+                        "Inactive"
+                      )
+                    ) : mapping ? (
                       <>
                         <span>{mapping.name}</span>
                         <small>{mapping.income_name}</small>
@@ -206,15 +221,17 @@ export function Catalog({
                     )}
                   </div>
                   <div className="item-edit" role="cell">
-                    <button
-                      className="workspace-button workspace-secondary"
-                      aria-haspopup="dialog"
-                      aria-label={"Edit " + o.name}
-                      onClick={() => open({ kind: o.kind, offer: o })}
-                    >
-                      <Pencil size={14} />
-                      Edit
-                    </button>
+                    {canPrice && (
+                      <button
+                        className="workspace-button workspace-secondary"
+                        aria-haspopup="dialog"
+                        aria-label={"Edit " + o.name}
+                        onClick={() => open({ kind: o.kind, offer: o })}
+                      >
+                        <Pencil size={14} />
+                        Edit
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -225,15 +242,17 @@ export function Catalog({
             {sponsors ? <Handshake size={26} /> : <Ticket size={26} />}
             <h3>{sponsors ? "No sponsorships yet" : "No registration types yet"}</h3>
             <p>
-              {sponsors
-                ? "Add a sponsorship with its benefits, price and available quantity."
-                : "Add a ticket, table, team, sponsorship or exhibit booth to get started."}
+              {!canPrice
+                ? "Ask a Manager to add items for this event."
+                : sponsors
+                  ? "Add a sponsorship with its benefits, price and available quantity."
+                  : "Add a ticket, table, team, sponsorship or exhibit booth to get started."}
             </p>
           </div>
         )}
         {children}
       </section>
-      {edit && (
+      {canPrice && edit && (
         <SidePanel
           title={
             (edit.offer ? "Edit " : "Add ") + (edit.kind === "sponsorship" ? "sponsorship" : "registration type")
@@ -276,7 +295,7 @@ export function Catalog({
                 </div>
               </fieldset>
             )}
-            <ProductFields edit={edit} items={items} />
+            <ProductFields edit={edit} items={items} finance={finance} />
             {error && (
               <p className="product-error" role="alert" tabIndex={-1} ref={alert}>
                 {error}
@@ -292,7 +311,15 @@ export function Catalog({
   );
 }
 
-function ProductFields({ edit: { kind, offer }, items }: { edit: Edit; items: Item[] }) {
+function ProductFields({
+  edit: { kind, offer },
+  items,
+  finance,
+}: {
+  edit: Edit;
+  items: Item[];
+  finance: boolean;
+}) {
   const sponsor = kind === "sponsorship";
   const [active, setActive] = useState(offer?.active ?? true);
   const [unlimited, setUnlimited] = useState(offer?.unit_limit === null);
@@ -400,21 +427,23 @@ function ProductFields({ edit: { kind, offer }, items }: { edit: Edit; items: It
           <span className="workspace-help">Set a total quantity to enable the booth map.</span>
         )}
       </label>
-      <label>
-        QuickBooks product or service
-        <select name="item_id" defaultValue={offer?.item_id ?? ""}>
-          <option value="">Unmapped</option>
-          {offer?.item_id && !items.some((i) => i.id === offer.item_id) && (
-            <option value={offer.item_id}>Inactive item #{offer.item_id}</option>
-          )}
-          {items.map((i) => (
-            <option key={i.id} value={i.id}>
-              {i.name} → {i.income_name}
-            </option>
-          ))}
-        </select>
-        <span className="workspace-help">Sandbox mapping only. Live payments are off.</span>
-      </label>
+      {finance && (
+        <label>
+          QuickBooks product or service
+          <select name="item_id" defaultValue={offer?.item_id ?? ""}>
+            <option value="">Unmapped</option>
+            {offer?.item_id && !items.some((i) => i.id === offer.item_id) && (
+              <option value={offer.item_id}>Inactive item #{offer.item_id}</option>
+            )}
+            {items.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.name} → {i.income_name}
+              </option>
+            ))}
+          </select>
+          <span className="workspace-help">Sandbox mapping only. Live payments are off.</span>
+        </label>
+      )}
       <label className="workspace-check">
         <input type="checkbox" name="active" checked={active} onChange={(e) => setActive(e.target.checked)} />
         Available for new bookings

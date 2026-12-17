@@ -65,6 +65,14 @@ export function website(form: FormData, key: string) {
   return url.href;
 }
 
+export function contactFields(form: FormData) {
+  return {
+    first_name: text(form, "first_name", 100, true), last_name: text(form, "last_name", 100, true),
+    job_title: text(form, "job_title", 100), email: email(form, "email"), phone: text(form, "phone", 50),
+    is_primary: form.get("is_primary") === "on", active: form.get("active") === "on",
+  };
+}
+
 export const memberStatuses = ["prospect", "active", "lapsed", "inactive", "non-member"] as const;
 
 export function companyFields(form: FormData) {

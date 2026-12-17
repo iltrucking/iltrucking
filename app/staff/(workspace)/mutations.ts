@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { database } from "../../../src/database";
 import { stages, activityKinds, logActivitySql } from "../../../src/staff/opportunities";
 import { companyListUrl, dropMemberUpdate } from "../../../src/staff/membership";
+import { canSaveOffer, permits } from "../../../src/staff/access";
 import { requireStaff } from "../../../src/staff/guard";
 import { contactFields, saveCompany, saveContact } from "../../../src/staff/crm";
 import {
@@ -104,9 +105,10 @@ export async function saveContactAction(form: FormData) {
 
 export async function saveOfferAction(form: FormData) {
   const user = await requireStaff();
+  if (!canSaveOffer(user.role, form)) return "You don’t have permission to change this pricing or QuickBooks mapping.";
   const event = parsedId(form, "event_id", "/staff/events");
   try {
-    const saved = await saveOffer(event, offerFields(form), user.id, editKey(form));
+    const saved = await saveOffer(event, offerFields(form), user, editKey(form));
     if (!saved) return "This item was edited by someone else. Close the editor and refresh to see their changes.";
   } catch (error) {
     const code = error instanceof Error && "code" in error ? error.code : "";
@@ -288,6 +290,7 @@ export async function companyLinkAction(form: FormData) {
   const user = await requireStaff();
   const company = parsedId(form, "id", "/staff/crm");
   const route = "/staff/crm/" + company + "?notice=";
+  if (!permits(user.role, "accounting") && !["remove", "alias"].includes(String(form.get("intent")))) redirect(route + "denied");
   let saved;
   try {
     const sql = database();

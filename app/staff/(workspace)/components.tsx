@@ -9,6 +9,7 @@ const notices: Record<string, string> = {
   mapped: "Sandbox customer linked locally. QuickBooks was not changed.",
   "draft-saved": "Draft saved.",
   published: "Page published.",
+  denied: "Only a Financial Admin can make that change.",
   invalid: "Check the required fields, dates, and links.",
   duplicate: "That name or identifier is already in use.",
   primary: "This company already has an active primary contact.",

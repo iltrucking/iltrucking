@@ -62,6 +62,24 @@ function dollars(cents: number): number {
   return amount;
 }
 
+export function invoiceBody(customerId:string,email:string,lines:readonly {itemId:string;amountCents:number;unitPriceCents:number;quantity:number}[]){
+  return JSON.stringify({
+    CustomerRef: { value: customerId },
+    BillEmail: { Address: email },
+    AllowOnlineCreditCardPayment: true,
+    AllowOnlineACHPayment: true,
+    Line: lines.map((line) => ({
+      DetailType: "SalesItemLineDetail",
+      Amount: dollars(line.amountCents),
+      SalesItemLineDetail: {
+        ItemRef: { value: line.itemId },
+        Qty: line.quantity,
+        UnitPrice: dollars(line.unitPriceCents),
+      },
+    })),
+  });
+}
+
 export function prepareEventInvoice(order: EventOrder, mappings: EventItemMappings, catalog: Catalog) {
   if (!/^[a-f\d]{8}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{4}-[a-f\d]{12}$/i.test(order.id)) {
     throw new Error("Invoice preparation requires a stable order UUID.");
@@ -99,22 +117,6 @@ export function prepareEventInvoice(order: EventOrder, mappings: EventItemMappin
 
   const subtotalCents = lines.reduce((sum, line) => sum + line.amountCents, 0);
   dollars(subtotalCents);
-  const invoice = {
-    CustomerRef: { value: customer.id },
-    BillEmail: { Address: email },
-    AllowOnlineCreditCardPayment: true,
-    AllowOnlineACHPayment: true,
-    Line: lines.map((line) => ({
-      DetailType: "SalesItemLineDetail",
-      Amount: dollars(line.amountCents),
-      SalesItemLineDetail: {
-        ItemRef: { value: line.itemId },
-        Qty: line.quantity,
-        UnitPrice: dollars(line.unitPriceCents),
-      },
-    })),
-  };
-
   return {
     realmId: catalog.realmId,
     requestId: `ita-invoice-${order.id.toLowerCase()}`,
@@ -122,6 +124,6 @@ export function prepareEventInvoice(order: EventOrder, mappings: EventItemMappin
     subtotalCents,
     lines,
     // Persist this exact body with the operation before sending it to QuickBooks.
-    body: JSON.stringify(invoice),
+    body: invoiceBody(customer.id,email,lines),
   };
 }

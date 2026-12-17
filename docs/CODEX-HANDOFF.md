@@ -2,6 +2,8 @@
 
 Updated December 3, 2026. Read `docs/BUILD-BLUEPRINT.md` for the full requirements and research. The user is Chad, ITA Marketing.
 
+> Historical handoff. See [current setup](SETUP.md) for the deployed Neon application, roles, financial controls and QuickBooks boundaries. See the [workspace guide](../README.md) for the Excel and CSV contact importer.
+
 ## Project and actual progress
 
 - Remote repository: https://github.com/iltrucking/iltrucking.git. It was verified empty on December 3, 2026, default branch `main`.

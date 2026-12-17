@@ -5,6 +5,7 @@ import { Booths, Products } from "./sections";
 import { quickCheckIn } from "../../../mutations";
 import { staffEvent } from "../../../../../../src/events/storage";
 import { isUuid, registrationStatuses } from "../../../../../../src/staff/fields";
+import { permits } from "../../../../../../src/staff/access";
 import { requireStaff } from "../../../../../../src/staff/guard";
 import { type Attendee, eventRoster } from "../../../../../../src/staff/registrations";
 import { Back, Empty, Notice, Panel } from "../../../components";
@@ -30,7 +31,7 @@ export default async function Roster({
     slot?: string;
   }>;
 }) {
-  await requireStaff();
+  const user = await requireStaff();
   const [{ eventId }, { notice, q, booking, page, add, status, area, type, kind, slot }] = await Promise.all([
     params,
     searchParams,
@@ -38,7 +39,7 @@ export default async function Roster({
   if (!isUuid(eventId)) notFound();
   const [event, { offers, registrations, attendees, affiliations }] = await Promise.all([
     staffEvent(eventId),
-    eventRoster(eventId, add === "1" || Boolean(booking && isUuid(booking))),
+    eventRoster(eventId, add === "1" || Boolean(booking && isUuid(booking)), permits(user.role, "accounting")),
   ]);
   if (!event) notFound();
   if (area === "types" || area === "sponsors" || area === "booths") {

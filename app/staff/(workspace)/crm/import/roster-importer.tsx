@@ -4,18 +4,27 @@ import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { Download, CheckCircle2, FileSpreadsheet, Upload, RotateCcw } from "lucide-react";
 import { importCompanies, type ImportResult } from "./actions";
+import { worksheetCsv } from "../../../../../src/staff/sheet-rows";
 import type { ReviewRow } from "../../../../../src/staff/company-import";
 
 const colors = { New: "teal", Update: "blue", Check: "amber", Unchanged: "" };
 const filters = ["All", "New", "Update", "Check", "Unchanged"] as const;
-const labels = { All: "All rows", New: "New", Update: "Updates", Check: "Needs review", Unchanged: "Unchanged" };
+const labels = {
+  All: "All companies",
+  New: "New",
+  Update: "Updates",
+  Check: "Needs review",
+  Unchanged: "Unchanged",
+};
 const eligible = (row: ReviewRow) => row.action === "New" || row.action === "Update";
 
 function downloadIssues(issues: ReviewRow[]) {
   function cell(value: string) {
     return '"' + (/^\s*[=+@-]|^[\t\r\n]/.test(value) ? "'" : "") + value.replaceAll('"', '""') + '"';
   }
-  const rows = issues.map((r) => [String(r.line), r.name, r.status, r.detail].map(cell).join(","));
+  const rows = issues.map((r) =>
+    [r.sourceLines?.join(", ") ?? String(r.line), r.name, r.status, r.detail].map(cell).join(","),
+  );
   const file = new Blob(["\uFEFFRow,Company name,Status,Reason\r\n", rows.join("\r\n")], {
     type: "text/csv;charset=utf-8",
   });
@@ -28,6 +37,7 @@ function downloadIssues(issues: ReviewRow[]) {
 
 export function RosterImporter() {
   const input = useRef<HTMLInputElement>(null);
+  const [contacts, setContacts] = useState(false);
   const [file, setFile] = useState<File>();
   const [result, setResult] = useState<ImportResult>();
   const [issues, setIssues] = useState<ReviewRow[]>([]);
@@ -43,6 +53,7 @@ export function RosterImporter() {
   const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
   const updates = rows.filter((r) => r.action === "Update" && selected.has(r.line)).length;
   const newCount = selected.size - updates;
+  const people = rows.reduce((n, r) => n + (selected.has(r.line) ? (r.contactCount ?? 0) : 0), 0);
 
   function reset() {
     setResult(undefined);
@@ -53,20 +64,40 @@ export function RosterImporter() {
     setSelected(new Set());
     if (input.current) input.current.value = "";
   }
-  function submit(upload: File, confirm = false) {
+  function submit(upload: File, confirm = false, include = contacts) {
     setFile(upload);
-    if (!upload.name.toLowerCase().endsWith(".csv") || !upload.size || upload.size > 900000) {
-      setResult({ error: "Choose a CSV UTF-8 file up to 900 KB. In Excel, use Save As and select CSV UTF-8." });
+    const excel = /\.xlsx$/i.test(upload.name);
+    if ((!excel && !/\.csv$/i.test(upload.name)) || !upload.size || upload.size > 900000) {
+      setResult({ error: "Choose an Excel (.xlsx) or CSV UTF-8 file up to 900 KB." });
       return;
     }
     const form = new FormData();
-    form.set("file", upload);
+    form.set("contacts", include ? "yes" : "no");
     form.set("step", confirm ? "import" : "review");
     if (confirm && preview) {
       form.set("digest", preview.digest);
       form.set("lines", [...selected].join(","));
     }
     start(async () => {
+      let csv = upload;
+      if (excel) {
+        try {
+          const { readSheet } = await import("read-excel-file/browser");
+          const data = await readSheet(upload);
+          csv = new File([worksheetCsv(data)], "companies.csv", { type: "text/csv" });
+        } catch {
+          setResult({ error: "We couldn’t read the first worksheet. Save it as CSV UTF-8 and try again." });
+          return;
+        }
+        if (csv.size > 900000) {
+          setResult({
+            error:
+              "The worksheet exceeds 900 KB of data. Split it into smaller files and keep each company together.",
+          });
+          return;
+        }
+      }
+      form.set("file", csv);
       try {
         const response = await importCompanies(form);
         if ("rows" in response) {
@@ -103,7 +134,8 @@ export function RosterImporter() {
         <CheckCircle2 size={36} />
         <h2>Import complete</h2>
         <p>
-          {result.created} created · {result.updated} updated · {file?.name}
+          {result.created} {result.created === 1 ? "company" : "companies"} created · {result.updated} updated ·{" "}
+          {result.contacts} {result.contacts === 1 ? "contact" : "contacts"} added · {file?.name}
         </p>
         <div className="workspace-actions">
           <Link href="/staff/crm" className="workspace-button">
@@ -128,13 +160,22 @@ export function RosterImporter() {
             <FileSpreadsheet size={29} />
           </span>
           <h2>{busy ? "Checking your file…" : "Choose a company list"}</h2>
-          <p>CSV UTF-8 · Up to 5,000 rows and 900 KB</p>
+          <p>Excel (.xlsx) or CSV UTF-8 · Up to 5,000 rows and 900 KB</p>
+          <label className="import-contacts">
+            <input
+              type="checkbox"
+              checked={contacts}
+              disabled={busy}
+              onChange={(e) => setContacts(e.target.checked)}
+            />
+            Include contacts
+          </label>
           <input
             ref={input}
-            aria-label="Company CSV"
+            aria-label="Company spreadsheet"
             type="file"
             hidden
-            accept=".csv,text/csv"
+            accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             onChange={(e) => {
               const choice = e.target.files?.[0];
               e.target.value = "";
@@ -153,7 +194,7 @@ export function RosterImporter() {
             onClick={() => input.current?.click()}
           >
             <Upload size={16} />
-            Choose CSV file
+            Choose file
           </button>
           {file && result && "error" in result && (
             <button
@@ -169,21 +210,20 @@ export function RosterImporter() {
         </section>
         <section className="workspace-panel import-guide">
           <h2>Prepare your file</h2>
+          <p>Use the first worksheet. Keep the headers in row 1 and enter a company name on every row.</p>
+          <h3>Company details</h3>
           <p>
-            Use one row per company. In Excel, choose <strong>Save As → CSV UTF-8</strong>.
+            Choose Member, Non-member, Prospect, Lapsed or Inactive once per company. Enter renewal dates as
+            YYYY-MM-DD or M/D/YYYY.
           </p>
-          <h3>Required columns</h3>
+          <h3>Multiple contacts</h3>
           <p>
-            <strong>Company name</strong> and <strong>Membership status</strong>. Use Member (Active), Non-member,
-            Prospect, Lapsed or Inactive.
-          </p>
-          <h3>Optional columns</h3>
-          <p>
-            Member number, membership type, USDOT, renewal date, company email, phone, website, street address,
-            city, state and postal code.
+            Check <strong>Include contacts</strong> and use one row per person. Repeat the exact company name. You
+            can leave the other company fields blank on additional rows.
           </p>
           <p>
-            Use YYYY-MM-DD or M/D/YYYY for renewal dates. Format IDs and ZIP codes as text to keep leading zeros.
+            Enter each person’s first and last name. Email, phone and job title are optional. Mark at most one
+            primary contact per company with Yes.
           </p>
         </section>
       </div>
@@ -205,7 +245,23 @@ export function RosterImporter() {
       <p>
         New companies start private. Select any existing records you want to update. Blank cells and companies
         missing from this file stay unchanged.
+        {contacts && " Contacts are grouped by company. Existing contacts are never overwritten."}
       </p>
+      {preview.hasContactData && (
+        <div className="import-warning">
+          <p>Your file contains contacts. This preview includes companies only.</p>
+          <button
+            className="workspace-button workspace-secondary"
+            disabled={busy}
+            onClick={() => {
+              setContacts(true);
+              submit(file!, false, true);
+            }}
+          >
+            Preview with contacts
+          </button>
+        </div>
+      )}
       {!!preview.ignored.length && (
         <p className="import-warning">
           Ignored columns include {preview.ignored.map((x) => x || "unnamed column").join(", ")}.
@@ -213,7 +269,7 @@ export function RosterImporter() {
       )}
       {issues.length > 0 && (
         <p className="import-warning">
-          Rows marked Check will be skipped. Correct those rows and upload them again.
+          Companies marked Check and all their contacts will be skipped. Correct those rows and upload them again.
         </p>
       )}
       <div className="import-filters" role="group" aria-label="Review rows">
@@ -271,10 +327,16 @@ export function RosterImporter() {
                         onChange={(e) => toggle([r], e.target.checked)}
                       />{" "}
                       {r.line}
+                      {r.sourceLines && <small className="workspace-note"> (+{r.sourceLines.length - 1})</small>}
                     </label>
                   </th>
                   <td data-label="Company">
                     <strong>{r.name || "Missing name"}</strong>
+                    {!!r.contactCount && (
+                      <div className="workspace-note">
+                        +{r.contactCount} {r.contactCount === 1 ? "contact" : "contacts"}
+                      </div>
+                    )}
                     {r.match && r.match !== r.name && <div className="workspace-note">Matches {r.match}</div>}
                   </td>
                   <td data-label="Status" className="workspace-status">
@@ -283,7 +345,9 @@ export function RosterImporter() {
                   <td data-label="Action">
                     <span className={"tag " + colors[r.action]}>{r.action}</span>
                   </td>
-                  <td data-label="Review">{r.detail}</td>
+                  <td data-label="Review">
+                    <div className="import-details">{r.detail}</div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -293,7 +357,7 @@ export function RosterImporter() {
         <p className="workspace-empty">No rows in this group.</p>
       )}
       {pages > 1 && (
-        <nav className="workspace-actions import-pages" aria-label="CSV pages">
+        <nav className="workspace-actions import-pages" aria-label="Preview pages">
           <button
             disabled={page <= 1}
             className="workspace-button workspace-secondary"
@@ -314,7 +378,7 @@ export function RosterImporter() {
       <footer className="import-commit">
         <div role="status">
           <strong>
-            {newCount} new · {updates} updates
+            {newCount} new · {updates} updates{contacts && " · " + people + " contacts"}
           </strong>
           <span>{rows.length - selected.size} skipped</span>
         </div>
@@ -327,7 +391,11 @@ export function RosterImporter() {
             disabled={busy || !selected.size}
             onClick={() => submit(file!, true)}
           >
-            {busy ? "Importing…" : "Import " + selected.size + (selected.size === 1 ? " company" : " companies")}
+            {busy
+              ? "Importing…"
+              : !selected.size
+                ? "Nothing selected"
+                : "Import " + selected.size + (selected.size === 1 ? " company" : " companies")}
           </button>
         </div>
       </footer>

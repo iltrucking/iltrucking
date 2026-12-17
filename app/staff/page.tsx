@@ -25,6 +25,7 @@ export default async function StaffSignIn({ searchParams }: { searchParams: Prom
             </b>
           </Link>
           <h1 id="staff-login-title">Staff sign-in</h1>
+          {notice === "idle" && <p role="status">Your session timed out. Sign in again to continue.</p>}
           {notice === "link-expired" && (
             <p role="status">This link has expired or was already used. Request a new sign-in email below.</p>
           )}

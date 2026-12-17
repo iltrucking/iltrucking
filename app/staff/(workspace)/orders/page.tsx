@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { permits } from "../../../../src/staff/access";
 import { requireStaff } from "../../../../src/staff/guard";
 import { database } from "../../../../src/database";
 import { orders, usd } from "../../../../src/staff/orders";
@@ -6,24 +7,25 @@ import { Editor } from "../editor";
 import { Empty, PageHeader, Panel } from "../components";
 
 export default async function Orders({ searchParams }: { searchParams: Promise<{q?:string;page?:string}> }) {
-  await requireStaff();
+  const user = await requireStaff();
+  const finance = permits(user.role, "accounting");
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q.trim().slice(0,120) : "";
   const page = /^\d{1,5}$/.test(params.page ?? "") ? Math.max(1,Number(params.page)) : 1;
   const url = "/staff/orders?q="+encodeURIComponent(q);
   const [{rows,next},[summary],duplicates] = await Promise.all([
     orders(false,q,page),
-    database().query(`select (select count(*) from public.ita_qbo_customers where active) as customers,
+    finance ? database().query(`select (select count(*) from public.ita_qbo_customers where active) as customers,
        (select count(*) from public.ita_qbo_items where active) as items,
-       (select to_char(refreshed_at at time zone 'America/Chicago','Mon DD, YYYY HH24:MI') from public.ita_qbo_catalog) as synced`,[]),
-    database().query(`select public.ita_company_key(name) as label,
+       (select to_char(refreshed_at at time zone 'America/Chicago','Mon DD, YYYY HH24:MI') from public.ita_qbo_catalog) as synced`,[]) : [],
+    finance ? database().query(`select public.ita_company_key(name) as label,
       string_agg(name||' · '||city||' '||region||' (#'||id||')',' / ' order by id) as matches
-      from public.ita_qbo_customers where active group by public.ita_company_key(name) having count(*)>1 order by label`,[]),
+      from public.ita_qbo_customers where active group by public.ita_company_key(name) having count(*)>1 order by label`,[]) : [],
   ]);
   return <>
     <PageHeader title="Orders" description="Review registrations by company. Live payments and QuickBooks posting are off."
-      actions={<a className="workspace-button" href={"/staff/orders/export?q="+encodeURIComponent(q)}>Export review CSV</a>} />
-    <Panel>
+      actions={permits(user.role, "financialExport") && <a className="workspace-button" href={"/staff/orders/export?q="+encodeURIComponent(q)}>Export review CSV</a>} />
+    {finance && <Panel>
       <div className="record-heading">
         <div><h2>QuickBooks sandbox</h2><p>{summary.customers} customers · {summary.items} items · {duplicates.length} duplicate name groups</p></div>
         <Editor title="Sandbox catalog" trigger="View catalog details" action="view">
@@ -31,7 +33,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
       {duplicates.map(row=><p key={row.label} className="workspace-subsection">{row.matches}</p>)}
         </Editor>
       </div>
-    </Panel>
+    </Panel>}
     <Panel>
       <form method="get" className="workspace-form workspace-filter">
         <label>Find an order<input name="q" defaultValue={q} maxLength={120} placeholder="Company, buyer, event or order number" /></label>

@@ -3,6 +3,7 @@ import test from "node:test";
 import { prepareEventInvoice } from "./invoice.ts";
 import type { Catalog, EventItemMappings, EventOrder } from "./invoice.ts";
 import { reconcileInvoice } from "./reconcile.ts";
+import { sandboxRequest } from "./transport.ts";
 import { submitSandboxInvoice } from "./sandbox.ts";
 
 const catalog: Catalog = {
@@ -91,6 +92,21 @@ test("resends the saved body and request ID after a simulated lost invoice respo
   await assert.rejects(submitSandboxInvoice(saved, "test-only", sandbox), /Connection dropped/);
   assert.deepEqual(await submitSandboxInvoice(saved, "test-only", sandbox), { invoiceId: "41" });
   assert.equal(requests.size, 1);
+});
+
+test("sandbox transport rejects unapproved actions, altered invoices and arbitrary catalog queries before sending",async()=>{
+  let called=false;
+  const offline:typeof fetch = async()=>{called=true;throw new Error("Unexpected network call");};
+  const saved=prepareEventInvoice(order,mappings,catalog);
+  for(const attempt of [
+    {...saved, requestId:"unrelated"},
+    {...saved, body:JSON.stringify({...JSON.parse(saved.body),Id:"42",SyncToken:"0"})},
+    {...saved,subtotalCents:saved.subtotalCents+1},
+    {...saved,realmId:"bad-realm"},
+  ])await assert.rejects(submitSandboxInvoice(attempt,"test-only",offline));
+  for(const request of [{type:"catalog",realm:"1",entity:"Payment",start:1},{type:"refund",realm:"1"}])
+    assert.throws(()=>sandboxRequest(request as never,"test-only",offline),/Unsupported/);
+  assert.equal(called,false);
 });
 
 test("rejects a successful sandbox response with the wrong billing customer", async () => {

@@ -1,4 +1,5 @@
 import "server-only";
+import { permits, type StaffIdentity } from "../staff/access";
 import { localDemo } from "../demo";
 import { database, databaseConfigured } from "../database";
 import { eventTimezone, type EventFields, type StaffEvent } from "./model";
@@ -73,8 +74,11 @@ export async function staffEvent(id: string): Promise<StaffEvent | null> {
   return rows[0] ?? null;
 }
 
-export async function storeEvent(fields: EventFields, actor: string, key: { id: string; revision: number } | null, publish: boolean, seatLimit: number | null = null) {
+export async function storeEvent(fields: EventFields, user: StaffIdentity, key: { id: string; revision: number } | null, publish: boolean, seatLimit: number | null = null) {
   const sql = database();
+  const checkout = permits(user.role, "checkoutLink");
+  if (!checkout && fields.external_registration_url) throw new Error("Access denied");
+  const actor = user.id;
   const status = publish ? "published" : "draft";
   if (!key) {
     const rows = await sql.query(
@@ -87,10 +91,10 @@ export async function storeEvent(fields: EventFields, actor: string, key: { id: 
   }
   const rows = await sql.query(
     "update public.ita_events set slug=$1, title=$2, description=$3, start_date=$4, end_date=$5, start_time=$6, end_time=$7, " +
-    "venue=$8, city=$9, legacy_event_url=$10, external_registration_url=$11, updated_by=$12, status=$13, revision=revision+1, " +
+    "venue=$8, city=$9, legacy_event_url=$10, external_registration_url=case when $17::boolean then $11 else external_registration_url end, updated_by=$12, status=$13, revision=revision+1, " +
     "updated_at=now(), seat_limit=$16 where id=$14 and revision=$15 returning id",
     [fields.slug, fields.title, fields.description, fields.start_date, fields.end_date, fields.start_time, fields.end_time,
-      fields.venue, fields.city, fields.legacy_event_url, fields.external_registration_url, actor, status, key.id, key.revision, seatLimit],
+      fields.venue, fields.city, fields.legacy_event_url, fields.external_registration_url, actor, status, key.id, key.revision, seatLimit, checkout],
   ) as { id: string }[];
   return rows[0]?.id ?? null;
 }

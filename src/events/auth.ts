@@ -1,4 +1,14 @@
 import "server-only";
+import { cache } from "react";
+import { database } from "../database";
+import {
+  checkSessionSql,
+  sessionKey,
+  roleFor,
+  openSessionSql,
+  sessionParams,
+  type StaffIdentity,
+} from "../staff/access";
 import { cookies } from "next/headers";
 import {
   allowsStaffSession,
@@ -47,8 +57,12 @@ export function eventAuth() {
   return auth as typeof auth & EmailProvider;
 }
 
-export async function staffUser() {
-  if (localDemo()) return { id: "practice-only", email: "practice@example.org" };
+export async function openStaffSession(proof: string, email: string) {
+  await database().query(openSessionSql, sessionParams(proof, email, process.env.NEON_AUTH_COOKIE_SECRET!));
+}
+
+export const staffUser = cache(async (): Promise<StaffIdentity | null> => {
+  if (localDemo()) return { id: "practice-only", email: "practice@example.org", role: "finance" };
   if (!authConfigured()) return null;
   const jar = await cookies();
   const proof = jar.get(staffProofName)?.value;
@@ -56,7 +70,11 @@ export async function staffUser() {
   if (!proof || !token) return null;
   const { data } = await eventAuth().getSession();
   if (!data?.user?.id || data.session?.userId !== data.user.id) return null;
-  return allowsStaffSession(data.user, token, proof, process.env.NEON_AUTH_COOKIE_SECRET!, emailAllowed)
-    ? data.user
-    : null;
-}
+  if (!allowsStaffSession(data.user, token, proof, process.env.NEON_AUTH_COOKIE_SECRET!, emailAllowed))
+    return null;
+  const { id, email } = data.user;
+  const role = roleFor(email, process.env);
+  if (!role) return null;
+  const live = await database().query(checkSessionSql, [sessionKey(proof), id]);
+  return live.length === 1 ? { id, email, role } : null;
+});

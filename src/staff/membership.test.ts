@@ -1,4 +1,6 @@
 import test from "node:test";
+import { readSheet } from "read-excel-file/node";
+import { worksheetCsv } from "./sheet-rows.ts";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { readFile } from "node:fs/promises";
@@ -14,6 +16,8 @@ import {
 import {
   applyImportQuery,
   existingCompaniesQuery,
+  existingContactsQuery,
+  combinedHeader,
   planImport,
   selectedChanges,
   type ExistingCompany,
@@ -92,6 +96,74 @@ Fourth Carrier,Member,,123,`,
   );
   assert.deepEqual(plan.ignored, ["Ignored"]);
   assert.ok(plan.batch.every((row) => row.review.action === "Check" && !row.change));
+});
+
+test("Excel template matches the importer and contact columns remain optional", async () => {
+  const rows = await readSheet("public/ITA-company-contacts.xlsx");
+  assert.equal(rows.length, 1);
+  assert.equal(worksheetCsv(rows), combinedHeader);
+  const csv = worksheetCsv([
+    rows[0],
+    [
+      "Hills, LLC",
+      "Member",
+      "Pat",
+      "Cruz",
+      "p@example.org",
+      null,
+      "Chair",
+      "Yes",
+      "00012",
+      null,
+      null,
+      new Date("2030-07-14T00:00:00Z"),
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      "01001",
+    ],
+  ]);
+  assert.equal(planImport(csv, []).batch[0].change?.contacts, undefined);
+  assert.equal(planImport(csv, []).hasContactData, true);
+  const plan = planImport(csv, [], true);
+  assert.equal(plan.batch[0].change?.renewal_date, "2030-07-14");
+  assert.equal(plan.batch[0].change?.postal_code, "01001");
+  assert.equal(plan.batch[0].change?.contacts?.[0].email, "p@example.org");
+  assert.equal(plan.batch[0].change?.email, "");
+  assert.throws(() => selectedChanges(plan, planImport(csv, []).digest, [2]), /changed/);
+});
+
+test("Contact rows are held together for identity, name, primary and company conflicts", () => {
+  const header = "Company,Status,First name,Last name,Contact email,Primary contact,USDOT\n";
+  const first = "Riverway,Member,Ada,Brill,ada@example.org,Yes,1234\n";
+  for (const invalid of [
+    "Riverway,,Jo,Brill,ada@example.org,,",
+    "Riverway,,Ada,Brill,other@example.org,,",
+    "Riverway,,Jo,Brill,bad-email,,",
+    "Riverway,,Jo,Brill,jo@example.org,Yes,",
+    "Riverway,,Jo,Brill,jo@example.org,sometimes,",
+    "Riverway,,Jo,,jo@example.org,,",
+    "Riverway,Lapsed,Jo,Brill,jo@example.org,,",
+    "Riverway,,Jo,Brill,jo@example.org,,222",
+    "Riverway,,Jo,Brill,jo@example.org",
+  ]) {
+    const plan = planImport(header + first + invalid, [], true);
+    assert.equal(plan.batch.length, 1);
+    assert.equal(plan.batch[0].review.action, "Check", invalid);
+    assert.match(plan.batch[0].review.detail, /Row 3/);
+    assert.equal(plan.batch[0].change, undefined);
+  }
+  const duplicates = planImport(header + first + first, [], true);
+  assert.equal(duplicates.batch[0].review.contactCount, 1);
+  assert.equal(
+    planImport(header + first + "Riverway Inc,Member,Jo,Brill,jo@example.org,,", [], true).batch.every(
+      (r) => !r.change,
+    ),
+    true,
+  );
 });
 
 test("Membership workflow in PostgreSQL", async (t) => {
@@ -197,12 +269,12 @@ test("Membership workflow in PostgreSQL", async (t) => {
     const revised = planImport(csv, await companies());
     assert.throws(() => selectedChanges(revised, plan.digest, [2, 3, 4]), /changed/);
     assert.deepEqual((await db.query(applyImportQuery, [JSON.stringify(changes), "actor"])).rows, [
-      { created: 0, updated: 0 },
+      { created: 0, updated: 0, contacts: 0 },
     ]);
     assert.ok(!(await companies()).some((c) => c.name === "West End"));
     const current = selectedChanges(revised, revised.digest, [2, 3, 4]);
     assert.deepEqual((await db.query(applyImportQuery, [JSON.stringify(current), "actor"])).rows, [
-      { created: 2, updated: 1 },
+      { created: 2, updated: 1, contacts: 0 },
     ]);
     const saved = await companies();
     assert.deepEqual(
@@ -245,6 +317,58 @@ test("Membership workflow in PostgreSQL", async (t) => {
     const aliases = planImport("Company,Status\nTriple G Enterprises,Member\nTriple G,Prospect", saved);
     assert.ok(aliases.batch.every((row) => row.review.action === "Check"));
   });
+
+  await t.test(
+    "A dozen contacts join one prospect, repeat imports are safe and an existing primary is preserved",
+    async () => {
+      const current = async () => (await db.query<ExistingCompany>(existingContactsQuery)).rows;
+      const header =
+        "Company,Status,Contact first name,Contact last name,Contact email,Contact phone,Job title,Primary contact\n";
+      const csv =
+        header +
+        Array.from({ length: 12 }, (_, i) =>
+          [
+            "Windy Hauling",
+            i === 0 ? "Prospect" : "",
+            "Alex",
+            "Driver" + i,
+            i + "@example.org",
+            "217-555-0101",
+            "Driver",
+            i === 0 ? "Yes" : "",
+          ].join(","),
+        ).join("\n") +
+        "\nOak Grove,Non-member,,,,,,";
+      const save = async (plan: ReturnType<typeof planImport>, lines: number[]) =>
+        (
+          await db.query(applyImportQuery, [
+            JSON.stringify(selectedChanges(plan, plan.digest, lines)),
+            "import-editor",
+          ])
+        ).rows;
+      const plan = planImport(csv, await current(), true);
+      assert.equal(plan.batch.length, 2);
+      assert.equal(plan.batch[0].review.contactCount, 12);
+      assert.deepEqual(await save(plan, [2, 14]), [{ created: 2, updated: 0, contacts: 12 }]);
+      const saved = (await current()).find((c) => c.name === "Windy Hauling")!;
+      assert.equal(saved.contacts?.length, 12);
+      assert.equal(saved.contacts?.filter((p) => p.is_primary).length, 1);
+      assert.equal(saved.contacts?.[0].job_title, "Driver");
+      assert.equal(
+        planImport(csv, await current(), true).batch.every((r) => r.review.action === "Unchanged"),
+        true,
+      );
+      const extra = header + "Windy Hauling,Prospect,Kai,Lane,kai@example.org,,Owner,";
+      assert.equal(planImport(extra + "Yes", await current(), true).batch[0].review.action, "Check");
+      const update = planImport(extra, await current(), true);
+      assert.equal(update.batch[0].review.action, "Update");
+      assert.deepEqual(await save(update, [2]), [{ created: 0, updated: 1, contacts: 1 }]);
+      assert.deepEqual(await save(update, [2]), [{ created: 0, updated: 0, contacts: 0 }]);
+      assert.equal((await current()).find((c) => c.id === saved.id)!.contacts?.length, 13);
+      assert.equal(planImport(extra, await current(), true).batch[0].review.action, "Unchanged");
+      assert.equal((await current()).find((c) => c.name === "Oak Grove")!.contacts?.length, 0);
+    },
+  );
 
   await t.test(
     "Drop requires an eligible current revision and preserves company links and registrations",

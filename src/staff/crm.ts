@@ -1,14 +1,8 @@
 import "server-only";
 import { database } from "../database";
-import { type EditKey, email, text, type companyFields } from "./fields";
+import { type EditKey, contactFields, type companyFields } from "./fields";
 
-export function contactFields(form: FormData) {
-  return {
-    first_name: text(form, "first_name", 100, true), last_name: text(form, "last_name", 100, true),
-    job_title: text(form, "job_title", 100), email: email(form, "email"), phone: text(form, "phone", 50),
-    is_primary: form.get("is_primary") === "on", active: form.get("active") === "on",
-  };
-}
+export { contactFields };
 
 type CompanyFields = ReturnType<typeof companyFields>;
 type ContactFields = ReturnType<typeof contactFields>;

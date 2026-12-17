@@ -1,8 +1,9 @@
+import { sandboxRequest, type Entity } from "./transport.ts";
+
 type CompanyRow = { id: string; name: string; city: string; region: string };
 type ItemRow = { id: string; name: string; income_id: string; income_name: string };
 export type SandboxCatalog = { realm: string; companies: CompanyRow[]; items: ItemRow[] };
 
-type Entity = "Customer" | "Item" | "Account";
 type RecordRow = {
   Id: string; Active: boolean; Name: string; DisplayName: string; CompanyName?: string;
   BillAddr?: { City?: string; CountrySubDivisionCode?: string }; Job?: boolean;
@@ -18,10 +19,7 @@ export async function readCatalog(realm: string, token: string, request: typeof 
     const pageSize = 500;
     const seen = new Set<string>();
     for (;;) {
-      const url = new URL("https://sandbox-quickbooks.api.intuit.com/v3/company/"+realm+"/query");
-      url.searchParams.set("query","SELECT * FROM "+entity+" WHERE Active = true STARTPOSITION "+(rows.length+1)+" MAXRESULTS "+pageSize);
-      const res = await request(url,{method:"GET",redirect:"error",headers:{Accept:"application/json",Authorization:"Bearer "+token},
-        signal:AbortSignal.timeout(20000)});
+      const res = await sandboxRequest({type:"catalog", realm, entity, start:rows.length+1},token,request);
       if (!res.ok) throw new Error("Sandbox catalog request failed (HTTP "+res.status+").");
       const result = (await res.json()).QueryResponse;
       if (!result || typeof result !== "object") throw new Error("Incomplete sandbox response.");

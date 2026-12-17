@@ -3,7 +3,17 @@ import { ArrowRight, ArrowUpRight, Building2, CircleCheck, Database, Minus, Tria
 import type { Candidate } from "../../../../src/staff/matching";
 import type { Order } from "../../../../src/staff/orders";
 
-export function Comparison({ order, company, signals }: { order: Order; company: Candidate; signals: string[] }) {
+export function Comparison({
+  order,
+  company,
+  signals,
+  finance,
+}: {
+  finance: boolean;
+  order: Order;
+  company: Candidate;
+  signals: string[];
+}) {
   const fields = [
     ["USDOT", order.usdot, company.usdot, "Same USDOT"],
     [
@@ -43,8 +53,10 @@ export function Comparison({ order, company, signals }: { order: Order; company:
                 </Link>
               </strong>
               <small>
-                {company.member_status} ·{" "}
-                {company.customer_id ? "Sandbox customer " + company.customer_id : "No QuickBooks link"}
+                {company.member_status}
+                {finance && (
+                  <> · {company.customer_id ? "Sandbox customer " + company.customer_id : "No QuickBooks link"}</>
+                )}
               </small>
             </div>
           </div>
